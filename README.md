@@ -4,13 +4,13 @@ NextStep is an executive-function coach for college students with ADHD, built by
 
 ## The five tabs
 
-| Tab | Purpose |
-| --- | --- |
-| **Map** | Assignments, deadlines, steps, progress, buffer badges, a seven-day timeline and activity. |
-| **Execute** | One next action, completion criteria, timer and Done / Blocked / Stopped controls. |
-| **Running behind** | At-risk work, a recommended re-plan, deadline impact and recorded actions. |
-| **Connect** | Connect Moodle, detect work, then confirm a plan. |
-| **Settings** | Account, weekly capacity, timezone, planning preferences, calibration, connection and demo controls. |
+| Tab                | Purpose                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| **Map**            | Assignments, deadlines, steps, progress, buffer badges, a seven-day timeline and activity.           |
+| **Execute**        | One next action, completion criteria, timer and Done / Blocked / Stopped controls.                   |
+| **Running behind** | At-risk work, a recommended re-plan, deadline impact and recorded actions.                           |
+| **Connect**        | Connect Moodle, detect work, then confirm a plan.                                                    |
+| **Settings**       | Account, weekly capacity, timezone, planning preferences, calibration, connection and demo controls. |
 
 **Actual stack:** React 19, TypeScript, TanStack Start/Router, Vite, Tailwind CSS and shadcn/ui; Supabase Postgres/Auth and three existing Deno Edge Functions. The browser does not call Moodle or the model provider directly.
 
@@ -20,17 +20,17 @@ NextStep is an executive-function coach for college students with ADHD, built by
 
 Supabase is a service that supplies a PostgreSQL database, sign-in and a place to run server-side functions. You can use its hosted free tier or run its services locally with Docker.
 
-| Item | Required? | Cost | Typical setup time |
-| --- | --- | --- | --- |
-| Git | Yes, to clone | Free | 5 minutes |
-| Node.js **22.23.5** and npm | Yes | Free | 5–10 minutes |
-| Supabase CLI | Yes, for schema/functions | Free; `npx` can run it | 5 minutes |
-| Supabase account + new project | Required for hosted setup; not for fully local services | Free tier available; paid plans optional | 10 minutes |
-| Docker Desktop or compatible Docker engine | Only for local Supabase/reset/functions | Personal-use options available; business licensing varies | 10–20 minutes plus image downloads |
-| Model provider account/API key | Optional for the app; required for AI-only assignment planning/rebuilding | Groq/Gemini have quota-limited free options; paid usage varies | 5–15 minutes |
-| Google Cloud project + YouTube Data API v3 key | Optional | API quota applies; check current Google terms | 10–20 minutes |
-| Moodle site with administrator-authorised REST web services | Optional for mock evaluation; required for live ingestion | Self-hosted Moodle software is free; hosting/site plans vary | 30–60 minutes if you control the site; institution approval can take longer |
-| Moodle enrolled student + service-bound token | Only for live ingestion | Usually no separate key fee | 10–20 minutes after admin setup |
+| Item                                                        | Required?                                                                 | Cost                                                           | Typical setup time                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Git                                                         | Yes, to clone                                                             | Free                                                           | 5 minutes                                                                   |
+| Node.js **22.23.5** and npm                                 | Yes                                                                       | Free                                                           | 5–10 minutes                                                                |
+| Supabase CLI                                                | Yes, for schema/functions                                                 | Free; `npx` can run it                                         | 5 minutes                                                                   |
+| Supabase account + new project                              | Required for hosted setup; not for fully local services                   | Free tier available; paid plans optional                       | 10 minutes                                                                  |
+| Docker Desktop or compatible Docker engine                  | Only for local Supabase/reset/functions                                   | Personal-use options available; business licensing varies      | 10–20 minutes plus image downloads                                          |
+| Model provider account/API key                              | Optional for the app; required for AI-only assignment planning/rebuilding | Groq/Gemini have quota-limited free options; paid usage varies | 5–15 minutes                                                                |
+| Google Cloud project + YouTube Data API v3 key              | Optional                                                                  | API quota applies; check current Google terms                  | 10–20 minutes                                                               |
+| Moodle site with administrator-authorised REST web services | Optional for mock evaluation; required for live ingestion                 | Self-hosted Moodle software is free; hosting/site plans vary   | 30–60 minutes if you control the site; institution approval can take longer |
+| Moodle enrolled student + service-bound token               | Only for live ingestion                                                   | Usually no separate key fee                                    | 10–20 minutes after admin setup                                             |
 
 Use `nvm use` if you have nvm; `.nvmrc` pins the tested Node version. TanStack Start requires Node ≥22.12; use the pinned version because the security/report scripts import TypeScript directly using Node's type stripping. Node 18 and Node 20 are **not** supported for this checkout.
 
@@ -68,7 +68,7 @@ For mock evaluation, functions and external keys are not needed. Sign up and use
 
 1. Open [Supabase](https://supabase.com), sign in, select an organisation and choose **New project**.
 2. Choose a project name, database password and region. Keep the password in a password manager.
-3. After provisioning, open **Project Settings → Data API** for the Project URL. In some dashboard versions the URL is under **API**.
+3. After provisioning, open **Project Overview** for the Project URL (under project name, you can also find the step 4 publishable key here). In some dashboard versions the URL is under **API**.
 4. Open **Project Settings → API Keys** and copy the publishable key or legacy `anon` key. **Do not use a secret or service-role key in the browser.**
 5. Copy the project reference from **Project Settings → General** for `supabase link`.
 6. Open **Authentication → URL Configuration** and set the Site URL and redirect allow-list to the exact local URL Vite prints. Add your deployment URL when you host the app.
@@ -121,18 +121,18 @@ npx supabase db push
 
 Ordered migrations create **ten** tables, not nine: calibration needs `calibration_multipliers` as well.
 
-| Table | Data |
-| --- | --- |
-| `users_settings` | Weekly hours, timezone, display name, default timebox and automatic planning preference. |
-| `lms_connections` | Provider, site URL and encrypted token. |
-| `courses` | Course names/codes and Moodle IDs. |
-| `assignments` | Title, deadline, status, estimates/source/manual flag, actual time, progress and buffer. |
-| `steps` | Assignment reference, order, instruction, timebox, JSON completion criteria, status and scheduled date. |
-| `estimate_events` | Estimate/actual samples, confidence, AI-refined flag and calibration inclusion/exclusion. |
-| `detected_items` | Detected type, signals, estimate, confidence, assignment reference, manual flag and details. |
-| `weekly_allocations` | Owner, assignment, Monday week start and allocated minutes. |
-| `activity_log` | Sync, estimate, re-plan, calibration and completion messages. |
-| `calibration_multipliers` | Per-owner, per-type learned multiplier and sample count. |
+| Table                     | Data                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `users_settings`          | Weekly hours, timezone, display name, default timebox and automatic planning preference.                |
+| `lms_connections`         | Provider, site URL and encrypted token.                                                                 |
+| `courses`                 | Course names/codes and Moodle IDs.                                                                      |
+| `assignments`             | Title, deadline, status, estimates/source/manual flag, actual time, progress and buffer.                |
+| `steps`                   | Assignment reference, order, instruction, timebox, JSON completion criteria, status and scheduled date. |
+| `estimate_events`         | Estimate/actual samples, confidence, AI-refined flag and calibration inclusion/exclusion.               |
+| `detected_items`          | Detected type, signals, estimate, confidence, assignment reference, manual flag and details.            |
+| `weekly_allocations`      | Owner, assignment, Monday week start and allocated minutes.                                             |
+| `activity_log`            | Sync, estimate, re-plan, calibration and completion messages.                                           |
+| `calibration_multipliers` | Per-owner, per-type learned multiplier and sample count.                                                |
 
 Each table has explicit Data API grants and RLS. Parent rows are scoped to `auth.uid() = user_id`; `steps` and `estimate_events` inherit ownership through `owns_assignment(assignment_id)` because they do **not** have a `user_id` column. A `FOR ALL` owner policy covers reading, creation, editing and deletion. Completion RPCs check assignment ownership too.
 
@@ -190,11 +190,11 @@ npx supabase functions deploy moodle-sync
 npx supabase functions list
 ```
 
-| Function | Input | Returned data |
-| --- | --- | --- |
+| Function         | Input                                      | Returned data                                                                                                                                       |
+| ---------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `agent-estimate` | `{ mode: 'plan' \| 'refine', assignment }` | `{ minutes, confidence, steps }` or `{ error: { code, message } }`. Model failures use HTTP 200. Missing/invalid user authentication uses HTTP 401. |
-| `moodle-connect` | `{ siteUrl, token }` | Site/user identity on success; otherwise `{ ok: false, error: { code, message } }`. Stores AES-GCM ciphertext. |
-| `moodle-sync` | `{}` | `{ ok, partial, summary, warnings, items }` or `{ ok: false, partial: true, error }`. Reads the saved connection. |
+| `moodle-connect` | `{ siteUrl, token }`                       | Site/user identity on success; otherwise `{ ok: false, error: { code, message } }`. Stores AES-GCM ciphertext.                                      |
+| `moodle-sync`    | `{}`                                       | `{ ok, partial, summary, warnings, items }` or `{ ok: false, partial: true, error }`. Reads the saved connection.                                   |
 
 All three read secrets through `Deno.env.get`, return CORS headers and check the caller with Supabase Auth `getUser()`. The config keeps gateway JWT verification enabled. If an authenticated request using a newer signing-key format is rejected by the **gateway** before reaching a handler, investigate the gateway verification mode; the handler's `getUser()` check must remain enabled. Do not treat disabling authentication as a fix.
 
@@ -206,12 +206,12 @@ All three read secrets through `Deno.env.get`, return CORS headers and check the
 
 `agent-estimate` posts to `<MODEL_BASE_URL>/chat/completions` with a Bearer API key. Pick a model currently available to your account; these example IDs are configuration examples, not promises of future availability. A fallback model must be available on the same API root.
 
-| Provider | Click path | API root (`MODEL_BASE_URL`) | Example model ID |
-| --- | --- | --- | --- |
-| Groq | [Groq Console](https://console.groq.com) → **API Keys → Create API Key** | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
-| Gemini | [Google AI Studio](https://aistudio.google.com) → **Get API key / API keys → Create API key**, choose a Cloud project | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
-| OpenRouter | [OpenRouter](https://openrouter.ai) → profile → **Keys → Create Key** | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` |
-| OpenAI | [OpenAI Platform](https://platform.openai.com) → select project → **API keys → Create new secret key**; configure billing if needed | `https://api.openai.com/v1` | `gpt-4o-mini` |
+| Provider   | Click path                                                                                                                          | API root (`MODEL_BASE_URL`)                               | Example model ID          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------- |
+| Groq       | [Groq Console](https://console.groq.com) → **API Keys → Create API Key**                                                            | `https://api.groq.com/openai/v1`                          | `llama-3.3-70b-versatile` |
+| Gemini     | [Google AI Studio](https://aistudio.google.com) → **Get API key / API keys → Create API key**, choose a Cloud project               | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash`        |
+| OpenRouter | [OpenRouter](https://openrouter.ai) → profile → **Keys → Create Key**                                                               | `https://openrouter.ai/api/v1`                            | `openai/gpt-4o-mini`      |
+| OpenAI     | [OpenAI Platform](https://platform.openai.com) → select project → **API keys → Create new secret key**; configure billing if needed | `https://api.openai.com/v1`                               | `gpt-4o-mini`             |
 
 The project owner currently uses **Groq**. The code does not default to Groq: configure the base URL and model explicitly in the ignored function `.env`.
 
@@ -247,22 +247,22 @@ Paths vary by Moodle version; the following are Moodle 4/5 administration paths.
 9. **Server → Web services → Manage tokens → Add**: choose the **student** and the `nextstep` service. Copy the token securely and check any expiry/IP restrictions.
 10. Enable completion tracking if testing Moodle activity completion, but do not assume NextStep's local step progress is the same as Moodle completion.
 
-| Read function | Purpose |
-| --- | --- |
-| `core_webservice_get_site_info` | Validate token and identify its user/site. |
-| `core_enrol_get_users_courses` | Read the user's enrolled courses. |
-| `core_course_get_contents` | Read sections and modules. |
-| `mod_assign_get_assignments` | Read assignment metadata/deadlines. |
-| `core_calendar_get_action_events_by_timesort` | Read calendar deadlines. |
-| `mod_quiz_get_quizzes_by_courses` | Read quiz deadlines and time limits. |
+| Read function                                      | Purpose                                                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `core_webservice_get_site_info`                    | Validate token and identify its user/site.                                                                             |
+| `core_enrol_get_users_courses`                     | Read the user's enrolled courses.                                                                                      |
+| `core_course_get_contents`                         | Read sections and modules.                                                                                             |
+| `mod_assign_get_assignments`                       | Read assignment metadata/deadlines.                                                                                    |
+| `core_calendar_get_action_events_by_timesort`      | Read calendar deadlines.                                                                                               |
+| `mod_quiz_get_quizzes_by_courses`                  | Read quiz deadlines and time limits.                                                                                   |
 | `core_completion_get_activities_completion_status` | Service permission for activity-completion experiments; the checked-in sync does **not** currently call this function. |
 
 ### The two Moodle tokens
 
-| Token | Identity | Use |
-| --- | --- | --- |
-| **Student token** | Enrolled student authorised for `nextstep` | The token entered into NextStep; returns only coursework that student can access. |
-| **Admin token** | Administrator | Optional manual test-course creation/seeding with suitable separate services/tools; **not** the token used in the app. The seven-read-function service itself does not create courses. |
+| Token             | Identity                                   | Use                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Student token** | Enrolled student authorised for `nextstep` | The token entered into NextStep; returns only coursework that student can access.                                                                                                      |
+| **Admin token**   | Administrator                              | Optional manual test-course creation/seeding with suitable separate services/tools; **not** the token used in the app. The seven-read-function service itself does not create courses. |
 
 An admin token can hide permission/enrolment bugs by seeing more data. A student-generated personal token may belong to a different service and lack these functions; it is not interchangeable with a student token bound to `nextstep`.
 
@@ -347,12 +347,12 @@ Do not run this against a real student's database. The transfer is optional and 
 
 ### Verified degradation contracts and limits
 
-| Missing dependency | Current result |
-| --- | --- |
-| `MODEL_API_KEY` | Pure estimation still returns deterministic minutes. The low-confidence refinement path keeps them when AI fails. `planAssignment()` can return local steps marked `source: 'fallback'` with a note, **but `tailoredSteps()` rejects that fallback for ordinary assignments**, so Map AI rebuilding/AI-only planning leaves them unplanned and reports AI unavailable. Videos without extra instructions and empty announcements have local plans. |
-| `YOUTUBE_API_KEY` | Sync leaves durations null; a video with no stated duration gets 20 minutes, low confidence. A usable stated duration is honoured instead. |
-| Moodle connection | Connect prompt appears; MockProvider is available and no live sync is required. |
-| Moodle unreachable | Saved rows remain readable; provider reports cached data rather than swapping in fake Moodle rows. |
+| Missing dependency | Current result                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MODEL_API_KEY`    | Pure estimation still returns deterministic minutes. The low-confidence refinement path keeps them when AI fails. `planAssignment()` can return local steps marked `source: 'fallback'` with a note, **but `tailoredSteps()` rejects that fallback for ordinary assignments**, so Map AI rebuilding/AI-only planning leaves them unplanned and reports AI unavailable. Videos without extra instructions and empty announcements have local plans. |
+| `YOUTUBE_API_KEY`  | Sync leaves durations null; a video with no stated duration gets 20 minutes, low confidence. A usable stated duration is honoured instead.                                                                                                                                                                                                                                                                                                         |
+| Moodle connection  | Connect prompt appears; MockProvider is available and no live sync is required.                                                                                                                                                                                                                                                                                                                                                                    |
+| Moodle unreachable | Saved rows remain readable; provider reports cached data rather than swapping in fake Moodle rows.                                                                                                                                                                                                                                                                                                                                                 |
 
 Therefore “every assignment always gets built-in steps when AI is missing” is **not** an accurate claim for the current product. No generic templates were reintroduced during this work.
 
@@ -435,25 +435,25 @@ npx supabase stop
 
 ### Browser (`.env`, public)
 
-| Name | Required / effect if missing |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Required. Client cannot initialise without your API URL; setup error names the missing configuration. |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Required. Public publishable or legacy anon key. Client cannot initialise without it. |
+| Name                            | Required / effect if missing                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | Required. Client cannot initialise without your API URL; setup error names the missing configuration. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Required. Public publishable or legacy anon key. Client cannot initialise without it.                 |
 
 `VITE_SUPABASE_PROJECT_ID` may be supplied by the editor, but this app does not read it. `VITE_SUPABASE_ANON_KEY` is not an alias.
 
 ### Edge Function secrets (never `VITE_`)
 
-| Name | Reader | Effect if absent |
-| --- | --- | --- |
-| `MODEL_API_KEY` | `agent-estimate` | HTTP 200 typed `NOT_CONFIGURED`; no model request. Deterministic estimates survive; AI-only plans may remain unplanned. |
-| `MODEL_BASE_URL` | `agent-estimate` | Defaults to `https://api.openai.com/v1`; must be explicitly set for Groq/Gemini/OpenRouter. Blank is not absent. |
-| `MODEL_NAME` | `agent-estimate` | Defaults to `gpt-4o-mini`; configure an available model for your provider. Blank is not absent. |
-| `MODEL_NAME_FALLBACK` | `agent-estimate` | No second-model retry. |
-| `YOUTUBE_API_KEY` | `moodle-sync` | Video duration lookup skipped; deterministic fallback/stated length used. |
-| `MOODLE_TOKEN_KEY` | Both Moodle functions | Typed `NOT_CONFIGURED`. Invalid key formatting can still throw in connect; sync reports unreadable token. |
-| `SUPABASE_URL` | All three functions; provided by Supabase | Auth client cannot initialise correctly. |
-| `SUPABASE_ANON_KEY` | All three functions; provided by Supabase | User authentication cannot be checked correctly. |
+| Name                  | Reader                                    | Effect if absent                                                                                                        |
+| --------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `MODEL_API_KEY`       | `agent-estimate`                          | HTTP 200 typed `NOT_CONFIGURED`; no model request. Deterministic estimates survive; AI-only plans may remain unplanned. |
+| `MODEL_BASE_URL`      | `agent-estimate`                          | Defaults to `https://api.openai.com/v1`; must be explicitly set for Groq/Gemini/OpenRouter. Blank is not absent.        |
+| `MODEL_NAME`          | `agent-estimate`                          | Defaults to `gpt-4o-mini`; configure an available model for your provider. Blank is not absent.                         |
+| `MODEL_NAME_FALLBACK` | `agent-estimate`                          | No second-model retry.                                                                                                  |
+| `YOUTUBE_API_KEY`     | `moodle-sync`                             | Video duration lookup skipped; deterministic fallback/stated length used.                                               |
+| `MOODLE_TOKEN_KEY`    | Both Moodle functions                     | Typed `NOT_CONFIGURED`. Invalid key formatting can still throw in connect; sync reports unreadable token.               |
+| `SUPABASE_URL`        | All three functions; provided by Supabase | Auth client cannot initialise correctly.                                                                                |
+| `SUPABASE_ANON_KEY`   | All three functions; provided by Supabase | User authentication cannot be checked correctly.                                                                        |
 
 `TOKEN_ENCRYPTION_KEY`, `MODEL_API_KEY` and `MOODLE_TOKEN_KEY` are not interchangeable. The checked-in Moodle functions do not implement a `TOKEN_ENCRYPTION_KEY` alias.
 
@@ -461,14 +461,14 @@ npx supabase stop
 
 The current screen flows use the browser repository and the existing functions. Generated server helpers also read the following, but they are not needed to view the app in mock mode; do not configure them “just in case”.
 
-| Name | Reader / effect |
-| --- | --- |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Generated authenticated server middleware; required only if that helper is called. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Generated privileged server client; only for verified privileged operations. Not used by the three existing functions. Never expose to a browser. |
-| `LOVABLE_CRON_SECRET`, `LOVABLE_CRON_SECRET_PREVIOUS` | Generated cron-auth helper; no documented NextStep cron setup is required. |
-| `SECURITY_TEST_ACCESS_TOKEN` | Optional authorised second-account security probe; a user session, not an admin key. Do not log it. |
-| `SECURITY_TEST_OTHER_USER_ID`, `SECURITY_TEST_OTHER_ASSIGNMENT_ID` | IDs of fixtures belonging to the other account for the RLS probe. |
-| `SECURITY_BUILD_COMMIT` | Optional security-report commit label; otherwise reads Git HEAD. |
+| Name                                                               | Reader / effect                                                                                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                         | Generated authenticated server middleware; required only if that helper is called.                                                                |
+| `SUPABASE_SERVICE_ROLE_KEY`                                        | Generated privileged server client; only for verified privileged operations. Not used by the three existing functions. Never expose to a browser. |
+| `LOVABLE_CRON_SECRET`, `LOVABLE_CRON_SECRET_PREVIOUS`              | Generated cron-auth helper; no documented NextStep cron setup is required.                                                                        |
+| `SECURITY_TEST_ACCESS_TOKEN`                                       | Optional authorised second-account security probe; a user session, not an admin key. Do not log it.                                               |
+| `SECURITY_TEST_OTHER_USER_ID`, `SECURITY_TEST_OTHER_ASSIGNMENT_ID` | IDs of fixtures belonging to the other account for the RLS probe.                                                                                 |
+| `SECURITY_BUILD_COMMIT`                                            | Optional security-report commit label; otherwise reads Git HEAD.                                                                                  |
 
 The security runner reads `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` or falls back to the two documented `VITE_` values from `.env`; it no longer defaults to the original project. Running it overwrites `public/security-results.json` and contacts Supabase Auth with deliberate invalid requests; run only against your authorised test project. The historical report/evidence is not proof about your installation.
 
@@ -512,43 +512,43 @@ npm run build
 npm run preview
 ```
 
-| Check | Expected result / qualification |
-| --- | --- |
-| `npm install` with pinned Node | Dependencies install; npm scripts exist. Bun users can use the committed `bun.lock`. No npm lockfile is provided, so npm dependency resolution is not fully frozen. |
-| `npm run check:local` | Automated Docker acceptance check in a sanitized temporary committed snapshot; also runs in GitHub Actions. Requires Docker/Bun/free ports. No successful Docker run recorded in this sandbox. |
-| `npm run test` | Unit/fixture tests, including fresh migration replay and seed duplication checks, pass without AI or live Moodle. |
-| Sign up/sign in | Requires correctly configured Supabase URL/key, Auth redirects and confirmation if enabled. |
-| No LMS connection | Connect prompt, not a crash. |
-| Settings → Use demo data | Mock courses and prebuilt actions load without Moodle/model/YouTube keys; fresh calibration remains empty. |
-| Map → Open; Execute | Assignment criteria/action/timer visible. Mock interaction is not a database-persistence test. |
-| Running behind | Mock urgent assignment exercises the risk presentation. |
-| Database fixture queries | Four courses, eleven assignments, 31 steps; red/amber/green counts 1/1/9 for fixture owner. |
-| Missing model key | Deterministic minutes survive; ordinary AI-only rebuild reports unavailable rather than silently claiming an AI plan. |
-| Missing YouTube key | Unknown-duration video gets 20 minutes/low confidence; stated duration can override that fallback. |
-| Valid student Moodle token | Site identity then detected work, subject to Moodle permissions and external availability. Not tested by fixture tests. |
-| Real assignment completion/reload | Status/progress are stored by completion RPCs; confirm on your own signed-in project with real saved assignment IDs. |
-| `node scripts/audit-reproducibility.mjs` | Lists matching tracked project URLs/credential patterns without printing values. Remaining tracked `.env` is a documented blocker. |
+| Check                                    | Expected result / qualification                                                                                                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm install` with pinned Node           | Dependencies install; npm scripts exist. Bun users can use the committed `bun.lock`. No npm lockfile is provided, so npm dependency resolution is not fully frozen.                            |
+| `npm run check:local`                    | Automated Docker acceptance check in a sanitized temporary committed snapshot; also runs in GitHub Actions. Requires Docker/Bun/free ports. No successful Docker run recorded in this sandbox. |
+| `npm run test`                           | Unit/fixture tests, including fresh migration replay and seed duplication checks, pass without AI or live Moodle.                                                                              |
+| Sign up/sign in                          | Requires correctly configured Supabase URL/key, Auth redirects and confirmation if enabled.                                                                                                    |
+| No LMS connection                        | Connect prompt, not a crash.                                                                                                                                                                   |
+| Settings → Use demo data                 | Mock courses and prebuilt actions load without Moodle/model/YouTube keys; fresh calibration remains empty.                                                                                     |
+| Map → Open; Execute                      | Assignment criteria/action/timer visible. Mock interaction is not a database-persistence test.                                                                                                 |
+| Running behind                           | Mock urgent assignment exercises the risk presentation.                                                                                                                                        |
+| Database fixture queries                 | Four courses, eleven assignments, 31 steps; red/amber/green counts 1/1/9 for fixture owner.                                                                                                    |
+| Missing model key                        | Deterministic minutes survive; ordinary AI-only rebuild reports unavailable rather than silently claiming an AI plan.                                                                          |
+| Missing YouTube key                      | Unknown-duration video gets 20 minutes/low confidence; stated duration can override that fallback.                                                                                             |
+| Valid student Moodle token               | Site identity then detected work, subject to Moodle permissions and external availability. Not tested by fixture tests.                                                                        |
+| Real assignment completion/reload        | Status/progress are stored by completion RPCs; confirm on your own signed-in project with real saved assignment IDs.                                                                           |
+| `node scripts/audit-reproducibility.mjs` | Lists matching tracked project URLs/credential patterns without printing values. Remaining tracked `.env` is a documented blocker.                                                             |
 
 `npm run build` is a build, not a TypeScript checking command or a complete security assessment. `npm run preview` serves the generated preview using the existing Vite/TanStack setup; deployment target is configured by the existing Lovable Vite integration.
 
 ## Troubleshooting
 
-| Symptom | Check / remedy |
-| --- | --- |
-| RLS returns no rows | Sign in; verify row ownership and explicit table grants. Seed fixture rows are owned by the fixture UUID, not your new account. Child rows require an owned assignment. Do not disable RLS. |
-| Functions return 401 | Verify the session is signed in, not expired, and belongs to the same Supabase URL/key as the function deployment. Distinguish gateway rejection from handler `UNAUTHENTICATED`; check JWT signing/verification compatibility. |
-| `NOT_CONFIGURED` from `agent-estimate` | Set `MODEL_API_KEY` for that function project. Deterministic estimation is still available; AI-only step rebuilding is not. |
-| Model 404/unavailable | Set an available `MODEL_NAME` and correct compatible API root. Optional fallback model must exist on the same provider. |
-| Model URL/model unexpectedly empty | Remove blank optional settings from the real function `.env`; absent variables trigger defaults, empty strings do not. |
-| Moodle `Access control exception` | Service enabled? Student authorised? `webservice/rest:use` at system context? Required functions added? Token IP/expiry restrictions correct? |
-| Moodle function returns empty arrays | Check student's enrolment, visibility, function permissions and actual content. A successful site-info call alone does not prove course access. |
-| `core_enrol_get_users_courses` empty despite enrolment | Some managed sites have this limitation. This sync does **not** implement a calendar-derived course fallback; ask the site administrator to investigate service behaviour. |
-| Unreachable Moodle | Public HTTPS root must match Moodle `wwwroot`, be reachable from the function runtime, and not redirect. HTTP/local/private hosts are deliberately rejected. |
-| Missing video durations | Check YouTube API enabled/key restriction/quota and a public video ID. URL activities that expose only a Moodle wrapper may not reveal the underlying YouTube URL. |
-| Invalid encryption key / AES key-length error | Use base64 of 32 bytes, not hex. Keep connect and sync on the same key. Reconnect after rotation. Connect can currently expose an unhandled failure for a malformed key. |
-| “No steps planned yet” or AI unavailable | Ordinary tailored plans need a reachable model. Rebuild preserves existing finished steps; missing AI is not a guarantee of saved local decomposition. |
-| Fresh demo calibration empty | Expected: toggle activates mocks but does not insert samples/multipliers. SQL fixtures require explicit ownership and are not automatic demo integration. |
-| Missing public environment variables | Copy `.env.example`, fill the exact names and restart the local app. No original-project fallback exists. |
+| Symptom                                                | Check / remedy                                                                                                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| RLS returns no rows                                    | Sign in; verify row ownership and explicit table grants. Seed fixture rows are owned by the fixture UUID, not your new account. Child rows require an owned assignment. Do not disable RLS.                                    |
+| Functions return 401                                   | Verify the session is signed in, not expired, and belongs to the same Supabase URL/key as the function deployment. Distinguish gateway rejection from handler `UNAUTHENTICATED`; check JWT signing/verification compatibility. |
+| `NOT_CONFIGURED` from `agent-estimate`                 | Set `MODEL_API_KEY` for that function project. Deterministic estimation is still available; AI-only step rebuilding is not.                                                                                                    |
+| Model 404/unavailable                                  | Set an available `MODEL_NAME` and correct compatible API root. Optional fallback model must exist on the same provider.                                                                                                        |
+| Model URL/model unexpectedly empty                     | Remove blank optional settings from the real function `.env`; absent variables trigger defaults, empty strings do not.                                                                                                         |
+| Moodle `Access control exception`                      | Service enabled? Student authorised? `webservice/rest:use` at system context? Required functions added? Token IP/expiry restrictions correct?                                                                                  |
+| Moodle function returns empty arrays                   | Check student's enrolment, visibility, function permissions and actual content. A successful site-info call alone does not prove course access.                                                                                |
+| `core_enrol_get_users_courses` empty despite enrolment | Some managed sites have this limitation. This sync does **not** implement a calendar-derived course fallback; ask the site administrator to investigate service behaviour.                                                     |
+| Unreachable Moodle                                     | Public HTTPS root must match Moodle `wwwroot`, be reachable from the function runtime, and not redirect. HTTP/local/private hosts are deliberately rejected.                                                                   |
+| Missing video durations                                | Check YouTube API enabled/key restriction/quota and a public video ID. URL activities that expose only a Moodle wrapper may not reveal the underlying YouTube URL.                                                             |
+| Invalid encryption key / AES key-length error          | Use base64 of 32 bytes, not hex. Keep connect and sync on the same key. Reconnect after rotation. Connect can currently expose an unhandled failure for a malformed key.                                                       |
+| “No steps planned yet” or AI unavailable               | Ordinary tailored plans need a reachable model. Rebuild preserves existing finished steps; missing AI is not a guarantee of saved local decomposition.                                                                         |
+| Fresh demo calibration empty                           | Expected: toggle activates mocks but does not insert samples/multipliers. SQL fixtures require explicit ownership and are not automatic demo integration.                                                                      |
+| Missing public environment variables                   | Copy `.env.example`, fill the exact names and restart the local app. No original-project fallback exists.                                                                                                                      |
 
 ## Known limitations
 
@@ -569,14 +569,14 @@ npm run preview
 
 These descriptions follow the checked-in engines; packaging did not change them.
 
-| Work | Estimate |
-| --- | --- |
-| Video | Seconds ÷ 60, nearest minute, minimum one minute; unknown duration defaults to 20 minutes at low confidence unless a stated length is usable. |
-| Reading | Words ÷ 200, rounded up. |
-| Quiz | Its own positive time limit (seconds ÷ 60, rounded up), high confidence; otherwise question count ×1.5, rounded up. |
-| Writing | Target words ÷250 ×1.2 for editing, rounded up. |
-| Unknown work | 30-minute low-confidence fallback. |
-| Empty announcement | Five minutes and one local “View announcement” action. |
+| Work               | Estimate                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Video              | Seconds ÷ 60, nearest minute, minimum one minute; unknown duration defaults to 20 minutes at low confidence unless a stated length is usable. |
+| Reading            | Words ÷ 200, rounded up.                                                                                                                      |
+| Quiz               | Its own positive time limit (seconds ÷ 60, rounded up), high confidence; otherwise question count ×1.5, rounded up.                           |
+| Writing            | Target words ÷250 ×1.2 for editing, rounded up.                                                                                               |
+| Unknown work       | 30-minute low-confidence fallback.                                                                                                            |
+| Empty announcement | Five minutes and one local “View announcement” action.                                                                                        |
 
 **Capacity allocation:** weekly hours ×60 is the weekly minute budget. Fixed/signal work due in the selected Monday–Sunday week consumes that budget first; the remainder is shared among open-ended work by urgency. The engine applies floor/cap constraints and normalises to fit available capacity; if fixed work is at least the budget, it reports over capacity. Weekly slices are per assignment and week, not a promise of total project duration.
 
@@ -593,16 +593,16 @@ Open-ended work uses its weekly slice; fixed/manual estimates account for saved 
 
 ## Verification status and clean-clone audit
 
-| Acceptance item | Status |
-| --- | --- |
-| Empty-database `supabase db reset` succeeds | **Check added, execution pending:** `npm run check:local` and Docker-enabled GitHub Actions verify real local migration replay and seed. No Docker/Podman in this sandbox; do not interpret this as a recorded pass. |
-| Seed contains red/amber/green on first load | **Database fixture present:** 1/1/9 states, one urgent high-effort item. **Not automatic UI integration** with MockProvider or a newly signed-up user's UUID. |
-| Demo works with no Moodle/model/YouTube | **Partial:** existing mock main surfaces do; fully populated fresh calibration, persisted demo and automatic demo default do not. |
-| `npm run build` succeeds | Checked by the editor's automatic build, not manually run by this agent; see the audit notes for the actual observed result. |
+| Acceptance item                                           | Status                                                                                                                                                                                                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Empty-database `supabase db reset` succeeds               | **Check added, execution pending:** `npm run check:local` and Docker-enabled GitHub Actions verify real local migration replay and seed. No Docker/Podman in this sandbox; do not interpret this as a recorded pass.                        |
+| Seed contains red/amber/green on first load               | **Database fixture present:** 1/1/9 states, one urgent high-effort item. **Not automatic UI integration** with MockProvider or a newly signed-up user's UUID.                                                                               |
+| Demo works with no Moodle/model/YouTube                   | **Partial:** existing mock main surfaces do; fully populated fresh calibration, persisted demo and automatic demo default do not.                                                                                                           |
+| `npm run build` succeeds                                  | Checked by the editor's automatic build, not manually run by this agent; see the audit notes for the actual observed result.                                                                                                                |
 | Both environment templates exist; no real value committed | **Not met:** root template exists; functions template creation and `.env` untracking/ignore changes are blocked. Source hardcoding removed, but managed tracked `.env` and historical commits retain public original-project configuration. |
-| Three Edge Functions present/deployable | **Present:** all three sources plus connect validator. Deployed parity and a fresh deployment are unverified; functions were not redeployed. |
-| Only Supabase needed for a populated app | **Main mock workflow available**, not a complete database-backed all-features demo. |
-| No design/rule/behaviour changes | **Preserved:** no views, styles, buffer/estimate/calibration logic or AI-only planning rules changed. Only configuration, schema packaging, seed, tests and documentation were changed. |
+| Three Edge Functions present/deployable                   | **Present:** all three sources plus connect validator. Deployed parity and a fresh deployment are unverified; functions were not redeployed.                                                                                                |
+| Only Supabase needed for a populated app                  | **Main mock workflow available**, not a complete database-backed all-features demo.                                                                                                                                                         |
+| No design/rule/behaviour changes                          | **Preserved:** no views, styles, buffer/estimate/calibration logic or AI-only planning rules changed. Only configuration, schema packaging, seed, tests and documentation were changed.                                                     |
 
 Remaining clean-clone blockers are explicit: create the function-secret template outside this editor; stop tracking local `.env` in the independent clone; run Docker reset/serve; verify gateway signing-key compatibility; and treat persisted demo integration, local-private Moodle and unhandled-function-error repairs as separately scoped work. Every named npm script above exists. Optional external credentials have acquisition instructions; none are silently assumed for mock evaluation.
 
