@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NextStepShell } from "@/components/nextstep-shell";
 import { DocumentationView } from "@/components/documentation-view";
 
-export const Route = createFileRoute("/_authenticated/documentation")({
+export const Route = createFileRoute("/documentation")({
   head: () => ({
     meta: [
       { title: "Project Documentation — NextStep" },
@@ -18,10 +17,9 @@ export const Route = createFileRoute("/_authenticated/documentation")({
 });
 
 function DocumentationPage() {
-  const { user } = Route.useRouteContext();
   return (
-    <NextStepShell email={user.email ?? ""}>
+    <main className="shell-container pt-8">
       <DocumentationView />
-    </NextStepShell>
+    </main>
   );
 }
