@@ -71,8 +71,16 @@ For mock evaluation, functions and external keys are not needed. Sign up and use
 3. After provisioning, open **Project Overview** for the Project URL (under project name, you can also find the step 4 publishable key here). In some dashboard versions the URL is under **API**.
 4. Open **Project Settings → API Keys** and copy the publishable key or legacy `anon` key. **Do not use a secret or service-role key in the browser.**
 5. Copy the project reference from **Project Settings → General** for `supabase link`.
-6. Open **Authentication → URL Configuration** and set the Site URL and redirect allow-list to the exact local URL Vite prints. Add your deployment URL when you host the app.
+6. Open **Authentication → URL Configuration**. For this project's published app, set **Site URL** to `https://executive-coach-app.lovable.app` and add `https://executive-coach-app.lovable.app/**` to **Redirect URLs**. For local testing, also add the exact local origin Vite prints with `/**`, such as `http://localhost:3000/**` or `http://localhost:8080/**`. Save the settings. These hosted dashboard settings are separate from `supabase/config.toml`, which configures only the local Supabase CLI stack.
 7. Hosted email confirmation may be enabled: confirm the signup email before signing in. For a disposable local evaluation only, confirmation can be disabled under **Authentication → Sign In / Providers → Email** (older dashboards: **Providers → Email**).
+
+#### If a confirmation link cannot connect
+
+For **local testing**, keep `npm run dev` running and open the email on the same computer. Check the `Local:` address Vite printed at startup: if it says `http://localhost:8080`, the confirmation must return to port **8080**, not 3000. In hosted Supabase, open **Authentication → URL Configuration**, set **Site URL** to that exact local origin, and add the same origin plus `/**` to **Redirect URLs** (for example, both `http://localhost:8080` and `http://localhost:8080/**`). Save, then sign up again to generate a fresh email. A link already sent cannot be edited, and confirmation links are one-time credentials; a second visit can report expiry even after a successful first confirmation.
+
+`localhost` means the device on which the link is opened. If you open the email on a phone or another computer, it cannot reach the server on your development computer; open it on the development computer or use the published app instead.
+
+Leave `VITE_PUBLIC_APP_URL` blank for ordinary local development so the app uses the exact sign-up origin. To deliberately return to the published app instead, set `VITE_PUBLIC_APP_URL=https://executive-coach-app.lovable.app`, restart Vite, and request a fresh email. In that case the published origin must also be allowed in Supabase.
 
 ### 2. Configure the front end
 
@@ -80,7 +88,7 @@ For mock evaluation, functions and external keys are not needed. Sign up and use
 cp .env.example .env
 ```
 
-Edit the two values in `.env`:
+Edit the two required values in `.env`:
 
 ```dotenv
 VITE_SUPABASE_URL=<your-project-api-url>

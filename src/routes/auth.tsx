@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureDefaultSettings } from "@/lib/db";
+import { getEmailRedirectTo } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -31,8 +32,12 @@ function AuthPage() {
     setBusy(true); setError(null); setNotice(null);
     try {
       if (mode === "signup") {
+        const emailRedirectTo = getEmailRedirectTo(
+          import.meta.env["VITE_PUBLIC_APP_URL"],
+          window.location.origin,
+        );
         const { data, error } = await supabase.auth.signUp({
-          email, password, options: { emailRedirectTo: window.location.origin },
+          email, password, options: { emailRedirectTo },
         });
         if (error) throw error;
         if (!data.session) { setNotice("Check your email to confirm your account, then sign in."); return; }
