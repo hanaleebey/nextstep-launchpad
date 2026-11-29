@@ -3,8 +3,8 @@
 // engines keep running unchanged in src/lib/agent.
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { Eye, EyeOff, Loader2, RefreshCw, Unplug } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { BookOpen, Eye, EyeOff, Loader2, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -88,8 +88,27 @@ export function SettingsView({ email }: { email: string }) {
         <PlanningCard settingsQ={settingsQ} />
         <CalibrationCard />
         <ConnectionCard />
+        <DocumentationCard />
       </div>
     </div>
+  );
+}
+
+// ---------- Project Documentation ----------
+
+/** Entry point to the Project Documentation page. */
+function DocumentationCard() {
+  return (
+    <section className="map-card" aria-labelledby="documentation-title">
+      <h2 id="documentation-title">Project Documentation</h2>
+      <p className="map-sub">Written notes about how NextStep works.</p>
+      <div className="exec-actions" style={{ marginTop: 12 }}>
+        <Link to="/documentation" className="exec-btn exec-stopped">
+          <BookOpen size={16} aria-hidden="true" />
+          Open Project Documentation
+        </Link>
+      </div>
+    </section>
   );
 }
 
