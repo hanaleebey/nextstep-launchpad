@@ -1,4 +1,5 @@
 # Project pitch materials
+- [x] Revised pitch: added "How it's built" and illustrative "Future work" (prompt revision) slides, retimed to 15 min, and moved the last 3 demo minutes to a Project Documentation tour; script PDF rebuilt.
 - [x] Create a documentation-based PowerPoint with 15 timed pitch slides and two appendices, embedded notes, and a 21-page readable script/10-minute recording outline; schema validation and every rendered slide/page checked, wrapping and diagram issues repaired. Saved both deliverables in Files; timing remains a rehearsal target, and no app behavior changed.
 
 # Project Documentation
