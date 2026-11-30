@@ -1,4 +1,5 @@
 # Project Documentation
+- [x] Link the supplied interactive implementation-plan HTML from System architecture under Technical reference; public link, Gantt/WBS/PERT/guide tabs and mobile link verified without runtime errors.
 - [x] Populate the public guide with navigation, six diagrams, requirements, module contracts, setup, testing, operations, user help and source references.
 - [x] Verify public navigation, copy/download/PDF actions and desktop/mobile readability without account-data requests; 193 regression tests pass across 26 files.
 - [x] Add Audrie's supplied GitHub link and exact clone command: https://github.com/hanaleebey/nextstep-launchpad.git.

@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NextStep — Implementation Plan: WBS, Gantt &amp; PERT (as built)</title>
+<style>
+  :root{
+    --bg:#F6F7F9; --surface:#FFFFFF; --ink:#0F172A; --muted:#64748B;
+    --border:#E4E8EE; --primary:#4F46E5; --green:#15803D; --amber:#B45309; --red:#B91C1C;
+    --radius:14px; --row:32px; --label:352px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:13px;-webkit-font-smoothing:antialiased}
+  a{color:var(--primary)}
+  header.top{padding:22px 26px 0}
+  .brand{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#6366F1,#4338CA);
+    color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto}
+  h1{font-size:21px;margin:0 0 3px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:12.5px}
+  .meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11.5px;margin-top:14px}
+  .meta b{color:var(--ink);font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:10px;margin:16px 0 0}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  .kpi .k{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .kpi .v{font-size:17px;font-weight:650;margin-top:3px;letter-spacing:-.2px}
+  .kpi .h{font-size:10.5px;color:var(--muted);margin-top:1px}
+  nav.tabs{display:flex;gap:4px;margin:20px 0 0;border-bottom:1px solid var(--border);padding:0 26px}
+  nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;
+    font-size:13px;font-weight:550;color:var(--muted);cursor:pointer;font-family:inherit}
+  nav.tabs button.on{color:var(--primary);border-bottom-color:var(--primary)}
+  main{padding:18px 26px 60px}
+  .panel{display:none}
+  .panel.on{display:block}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--border)}
+  .toolbar .sp{flex:1}
+  button.btn{font-family:inherit;font-size:11.5px;border:1px solid var(--border);background:#fff;color:var(--ink);
+    border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:550}
+  button.btn:hover{background:#F8FAFC;border-color:#CBD5E1}
+  button.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+  button.btn.pri:hover{background:#4338CA}
+  button.btn.ghost{background:transparent}
+  .toggle{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+  .toggle input{accent-color:var(--primary)}
+  input,select,textarea{font-family:inherit;font-size:12px;color:var(--ink);background:#fff;
+    border:1px solid transparent;border-radius:6px;padding:4px 6px;width:100%}
+  input:hover,select:hover{border-color:var(--border)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(79,70,229,.12)}
+  .hint{font-size:11.5px;color:var(--muted)}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:2px 7px;border-radius:999px;
+    background:#EEF2F7;color:#475569;font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+  /* ---------- WBS table ---------- */
+  .tablewrap{overflow:auto;max-height:calc(100vh - 330px);border-radius:0 0 var(--radius) var(--radius)}
+  table.wbs{border-collapse:separate;border-spacing:0;width:100%;min-width:1180px}
+  table.wbs th{position:sticky;top:0;background:#FBFCFE;z-index:2;text-align:left;font-size:10px;
+    text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:650;
+    padding:8px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+  table.wbs td{padding:2px 6px;border-bottom:1px solid #F1F4F8;vertical-align:middle}
+  table.wbs tr.phase-row td{background:#F8FAFC;font-weight:650;font-size:12px}
+  table.wbs tr.phase-row td:first-child{padding-left:10px}
+  table.wbs tr:hover td{background:#FCFDFF}
+  table.wbs td.id{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px;white-space:nowrap}
+  table.wbs td.nm input{font-weight:500}
+  table.wbs input.num{width:52px;text-align:right}
+  table.wbs input.dt{width:112px;font-variant-numeric:tabular-nums}
+  table.wbs input.dep{width:96px;color:#475569}
+  table.wbs .del{border:0;background:none;color:#CBD5E1;cursor:pointer;font-size:14px;padding:0 4px;line-height:1}
+  table.wbs .del:hover{color:var(--red)}
+  .swatch{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:1px}
+  .bar-mini{height:5px;border-radius:3px;background:var(--primary);opacity:.85}
+
+  /* ---------- Gantt ---------- */
+  .gantt-scroll{overflow:auto;max-height:calc(100vh - 300px);border-radius:0 0 var(--radius) var(--radius);
+    background:#fff;position:relative}
+  .gantt-inner{display:flex;align-items:flex-start;min-width:max-content}
+  .g-labels{position:sticky;left:0;z-index:5;background:#fff;flex:0 0 var(--label);width:var(--label);
+    border-right:1px solid var(--border)}
+  .g-canvas{position:relative;flex:0 0 auto}
+  .g-head{height:58px;position:sticky;top:0;z-index:4;background:#FBFCFE;border-bottom:1px solid var(--border)}
+  .g-head-labels{position:sticky;top:0;z-index:6;height:58px;background:#FBFCFE;border-bottom:1px solid var(--border);
+    display:flex;align-items:flex-end;padding:0 10px 8px;font-size:10px;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--muted);font-weight:650}
+  .month{position:absolute;top:0;height:24px;border-left:1px solid var(--border);padding:5px 0 0 6px;
+    font-size:10.5px;font-weight:650;color:#334155;white-space:nowrap;background:#FBFCFE}
+  .daynum{position:absolute;top:24px;height:34px;font-size:9px;color:#94A3B8;text-align:center;
+    line-height:30px;border-left:1px solid #F1F4F8}
+  .wkend{position:absolute;background:rgba(148,163,184,.07);pointer-events:none}
+  .wkend-head{position:absolute;top:24px;height:34px;background:rgba(148,163,184,.09);pointer-events:none}
+  .mrow{position:absolute;left:0;right:0;border-top:1px solid #F4F6FA;pointer-events:none}
+  .row{display:flex;align-items:center;height:var(--row);border-bottom:1px solid #F4F6FA;padding:0 8px;
+    font-size:11.5px;gap:6px;overflow:hidden}
+  .row.phase{background:#F8FAFC;font-weight:650;font-size:11.5px}
+  .row .rid{color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 40px;font-size:10.5px}
+  .row .rnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .row .rd{color:#94A3B8;font-size:10px;font-variant-numeric:tabular-nums}
+  .g-row{position:absolute;left:0;right:0;height:var(--row);border-bottom:1px solid #F4F6FA}
+  .bar{position:absolute;height:17px;border-radius:5px;cursor:grab;overflow:hidden;z-index:2;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);display:flex;align-items:center}
+  .bar span{font-size:9.5px;color:#fff;padding:0 5px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;font-weight:600;pointer-events:none}
+  .bar .hdl{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;background:rgba(255,255,255,.0)}
+  .bar .hdl.l{left:0}.bar .hdl.r{right:0}
+  .bar:hover .hdl{background:rgba(255,255,255,.3)}
+  .bar.crit{box-shadow:0 0 0 1.2px #B91C1C, inset 0 0 0 1px rgba(255,255,255,.55)}
+  .pbar{position:absolute;height:9px;border-radius:3px;opacity:.9;z-index:2}
+  .today{position:absolute;top:58px;bottom:0;width:2px;background:#0F172A;z-index:3}
+  .gapband{position:absolute;top:58px;background:repeating-linear-gradient(45deg,rgba(148,163,184,.07),rgba(148,163,184,.07) 6px,transparent 6px,transparent 12px);
+    border-left:1px dashed #CBD5E1;border-right:1px dashed #CBD5E1;pointer-events:none;z-index:1}
+  .gapband span{position:absolute;top:40px;left:50%;transform:translateX(-50%);font-size:9px;color:#64748B;
+    white-space:nowrap;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 6px);
+    background:#fff;border:1px solid var(--border);border-radius:4px;padding:1px 5px;z-index:6}
+  .today-lbl{position:absolute;top:0;transform:translateX(-50%);font-size:9.5px;background:#0F172A;color:#fff;
+    padding:2px 6px;border-radius:4px;white-space:nowrap;z-index:7}
+  .heat{position:absolute;width:100%;height:26px;background:#FBFCFF;border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);overflow:hidden}
+  .hbar{position:absolute;bottom:3px;border-radius:2px;background:#6366F1;opacity:.75}
+  .g-legend{display:flex;gap:16px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--border);
+    font-size:11px;color:var(--muted);align-items:center}
+  .g-legend i{display:inline-block;width:16px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+
+  /* ---------- PERT ---------- */
+  .pert-scroll{overflow:auto;max-height:calc(100vh - 330px);background:
+    radial-gradient(circle at 1px 1px,#E8EDF4 1px,transparent 0) 0 0/22px 22px}
+  .cpm{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:11.5px}
+  .cpm th{position:sticky;top:0;background:#FBFCFE;font-size:10px;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--muted);text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-weight:650}
+  .cpm td{padding:5px 10px;border-bottom:1px solid #F4F6FA;font-variant-numeric:tabular-nums}
+  .cpm tr.crit td{background:#FEF2F2}
+  .cpm tr.crit td:nth-child(2){font-weight:650;color:#7F1D1D}
+  .cpm .cpath{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-size:10.5px}
+  .cpath code{background:#F1F5F9;border-radius:4px;padding:1px 5px;color:#334155}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+  .swline{display:inline-block;width:20px;height:2px;background:var(--red);vertical-align:3px;margin-right:5px}
+  .node-rect{fill:#fff;stroke:#CBD5E1;stroke-width:1.4;rx:8}
+  .node.crit .node-rect{stroke:#B91C1C;stroke-width:2.2;fill:#FFF7F7}
+  .node text{font-family:ui-sans-serif,system-ui,sans-serif}
+  .node .nid{font-size:9px;font-weight:700;fill:#64748B}
+  .node .nm{font-size:9.2px;font-weight:600;fill:#0F172A}
+  .node .nmeta{font-size:8.4px;fill:#64748B;font-variant-numeric:tabular-nums}
+  .edge{fill:none;stroke:#CBD5E1;stroke-width:1.3}
+  .edge.crit{stroke:#B91C1C;stroke-width:2.2}
+
+  /* ---------- Guide ---------- */
+  .doc{padding:22px 26px;max-width:980px}
+  .doc h2{font-size:15px;margin:22px 0 8px;letter-spacing:-.1px}
+  .doc h2:first-child{margin-top:0}
+  .doc p,.doc li{font-size:12.5px;line-height:1.65;color:#334155}
+  .doc ul{padding-left:20px;margin:6px 0}
+  .doc table{border-collapse:collapse;width:100%;font-size:12px;margin:8px 0}
+  .doc th,.doc td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--border);vertical-align:top}
+  .doc th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .doc code{background:#F1F5F9;border-radius:4px;padding:1px 5px;font-size:11.5px}
+  .note{border-left:3px solid var(--primary);background:#F7F8FF;padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .note p{margin:0;font-size:12px}
+  @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}:root{--label:260px}}
+  @media (max-width:720px){:root{--label:190px}.kpis{grid-template-columns:repeat(2,1fr)}header.top,nav.tabs,main{padding-left:14px;padding-right:14px}}
+  @page{size:A3 landscape;margin:9mm}
+  @media print{
+    body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    header.top{padding-top:0}
+    nav.tabs,.toolbar,.del,.pill{display:none!important}
+    .panel{display:block!important;page-break-before:always}
+    .panel:first-of-type{page-break-before:auto}
+    .gantt-scroll,.tablewrap,.pert-scroll{max-height:none;overflow:visible}
+    .g-labels,.g-head,.g-head-labels{position:static!important}
+    .gantt-inner{zoom:.82}
+    .pert-scroll svg{width:100%!important;height:auto!important}
+    .doc{max-width:none}
+    .card{border:1px solid #ddd;box-shadow:none}
+    tr,.bar,.pbar,.node{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <div class="logo">N</div>
+      <div>
+        <h1>NextStep — Implementation Plan</h1>
+        <div class="sub">Work Breakdown Structure · Gantt chart · PERT network with critical path · <b>as-built</b>, product development only</div>
+      </div>
+    </div>
+    <div class="pill" title="Editable draft">✎ Editable draft — changes save in this browser</div>
+  </div>
+  <div class="meta">
+    <span>Product: <b>NextStep — Adaptive Executive-Function Support System</b></span>
+    <span>Builder: <b>Audrie Bey</b></span>
+    <span>Window: <b>25 Aug 2026 → 30 Nov 2026</b></span>
+    <span>Repository: <b>github.com/hanaleebey/nextstep-launchpad</b></span>
+    <span>Sources: <b>Work Log, Prompt Log, GitHub commit history</b></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-p="gantt" class="on">Gantt chart</button>
+  <button data-p="wbs">WBS</button>
+  <button data-p="pert">PERT / critical path</button>
+  <button data-p="guide">Guide &amp; sources</button>
+</nav>
+
+<main>
+  <!-- GANTT -->
+  <section class="panel on" id="p-gantt">
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn pri" id="btnAddTask">+ Task</button>
+        <button class="btn" id="btnAddPhase">+ Phase</button>
+        <span class="sp"></span>
+        <label class="toggle" title="Outline tasks on the network's critical path">Critical path <input type="checkbox" id="cbCrit" checked></label>
+        <label class="toggle">Effort strip <input type="checkbox" id="cbHeat" checked></label>
+        <label class="toggle">Phase bars <input type="checkbox" id="cbDep" checked></label>
+        <span style="width:120px;display:inline-flex;align-items:center;gap:6px" class="toggle">Zoom
+          <input type="range" id="zoom" min="8" max="46" step="1" style="width:88px;padding:0">
+        </span>
+        <button class="btn" id="btnFit">Fit</button>
+        <button class="btn" id="btnCsv">CSV</button>
+        <button class="btn" id="btnJson">JSON</button>
+        <button class="btn ghost" id="btnPrint" title="Print or save as PDF">Print</button>
+        <button class="btn ghost" id="btnReset" title="Restore the as-built data recorded from the tracker and GitHub">Reset</button>
+      </div>
+      <div class="gantt-scroll" id="ganttScroll">
+        <div class="gantt-inner">
+          <div class="g-labels">
+            <div class="g-head-labels">Task · phase · dates</div>
+            <div id="gLabels"></div>
+          </div>
+          <div class="g-canvas" id="gCanvas"></div>
+        </div>
+      </div>
+      <div class="g-legend">
+        <span><i style="background:var(--primary)"></i>Task bar (drag to move · drag ends to resize)</span>
+        <span><i style="background:#0F172A"></i>Phase summary</span>
+        <span><i style="background:#B91C1C"></i>On critical path</span>
+        <span><i style="background:#6366F1;opacity:.75"></i>Logged hours per day</span>
+        <span>Latest verified activity: <b>30 Nov 2026</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- WBS -->
+  <section class="panel" id="p-wbs">
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn pri" id="btnAddTask2">+ Task</button>
+        <button class="btn" id="btnAddPhase2">+ Phase</button>
+        <span class="sp"></span>
+        <span class="hint">Every cell is editable. Durations and the PERT network recompute from dates and predecessors.</span>
+      </div>
+      <div class="tablewrap">
+        <table class="wbs">
+          <thead><tr>
+            <th style="width:52px">WBS</th><th>Task / deliverable</th><th style="width:150px">Phase</th>
+            <th style="width:120px">Start</th><th style="width:120px">Finish</th>
+            <th style="width:54px">Days</th><th style="width:58px">Hours</th>
+            <th style="width:110px">Predecessors</th><th style="width:100px">Status</th>
+            <th style="width:260px">Evidence / commit</th><th style="width:26px"></th>
+          </tr></thead>
+          <tbody id="wbsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERT -->
+  <section class="panel" id="p-pert">
+    <div class="card">
+      <div class="toolbar">
+        <span class="hint" style="font-weight:600;color:var(--ink)">Network diagram · activity-on-node</span>
+        <span class="sp"></span>
+        <label class="toggle">Critical path only <input type="checkbox" id="cbCritOnly"></label>
+        <label class="toggle">Show float <input type="checkbox" id="cbFloat" checked></label>
+        <span class="hint" id="pertSummary"></span>
+        <button class="btn" id="btnPertFit">Fit</button>
+        <button class="btn" id="btnPertZoomOut">−</button>
+        <button class="btn" id="btnPertZoomIn">+</button>
+      </div>
+      <div class="pert-scroll" id="pertScroll"><div id="pertHost"></div></div>
+      <div class="legend">
+        <span><i class="swline"></i>Critical path (zero float)</span>
+        <span>Node shows ES / EF / LS / LF and float in days</span>
+        <span>Duration = working days, weekends excluded</span>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="toolbar"><b style="font-size:12px">CPM schedule — forward and backward pass</b><span class="sp"></span>
+        <span class="hint">ES/EF/LS/LF measured in working days from 25 Aug 2026</span></div>
+      <div style="max-height:420px;overflow:auto">
+        <table class="cpm"><thead><tr>
+          <th style="width:46px">WBS</th><th>Activity</th><th>Dur</th><th>ES</th><th>EF</th><th>LS</th><th>LF</th><th>Float</th><th>Critical</th>
+        </tr></thead><tbody id="cpmBody"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="panel" id="p-guide">
+    <div class="card doc">
+      <h2>What this document is</h2>
+      <p>This is the implementation plan for the <b>product</b> — not for the course that it was submitted to. It covers the work needed to design, build, integrate, harden, test, deploy and document NextStep so another development team can reproduce it. Academic assignments, presentations, peer reviews and course admin are deliberately excluded.</p>
+      <div class="note"><p><b>As-built, not as-planned.</b> Bars are pinned to the dates on which the work actually happened, taken from the project work log, the AI prompt log and the repository commit history. The plan therefore shows real gaps (no build activity between 15 Oct and 10 Nov) instead of an idealised schedule.</p></div>
+
+      <h2>Scope of this plan</h2>
+      <ul>
+        <li><b>In scope:</b> environment and toolchain, requirements and UX, data model and auth, LMS ingestion, estimation/planning engines, application interface, AI agent layer, hardening, security testing, deployment/reproducibility, and the in-app Project Documentation page.</li>
+        <li><b>Out of scope:</b> coursework submissions; multi-tenant commercial operation; native mobile apps; calendar sync; LMS providers other than Moodle (the provider seam exists).</li>
+      </ul>
+
+      <h2>WBS structure</h2>
+      <table>
+        <thead><tr><th>Phase</th><th>Description</th><th>Key output</th></tr></thead>
+        <tbody id="phaseTable"></tbody>
+      </table>
+
+      <h2>Requirement traceability</h2>
+      <p>Where each specification item is delivered, so a new developer can start from a requirement and find the code and the work package that implements it.</p>
+      <table>
+        <thead><tr><th style="width:210px">Requirement</th><th>Delivered by</th></tr></thead>
+        <tbody>
+          <tr><td>FR-1 LMS ingestion</td><td>3.2 (provider decision) · 3.3–3.6 (Moodle site, connect and sync functions) · 3.9–3.10</td></tr>
+          <tr><td>FR-2 Signal detection</td><td>4.1 — video duration, word counts, question counts, word/page targets</td></tr>
+          <tr><td>FR-3 Time estimation with confidence</td><td>4.1 (deterministic) · 6.2–6.5 (AI plan/refine, provider fallback)</td></tr>
+          <tr><td>FR-4 Decomposition into timeboxed steps</td><td>4.3 · 6.1 (AI planner panel for assignments without steps)</td></tr>
+          <tr><td>FR-5 One-next-action execution</td><td>5.2 — countdown, done-criteria, Done / Blocked / Stopped</td></tr>
+          <tr><td>FR-6 Buffer / slack engine</td><td>4.4 · 5.1 (buffer chips) · 5.3 (red "no room to be behind")</td></tr>
+          <tr><td>FR-7 Dynamic re-planning</td><td>4.5 · 5.3 — one recommended plan, buffers recomputed</td></tr>
+          <tr><td>FR-8 Manual estimate adjustment</td><td>5.4 · 6.3 (calibration multiplier visible in Settings)</td></tr>
+          <tr><td>FR-9 Two views</td><td>5.1 Map · 5.2 Execute</td></tr>
+          <tr><td>FR-10 Progress and activity log</td><td>2.1 (activity_log table) · 5.1 · 4.5</td></tr>
+          <tr><td>FR-11 Settings and connection management</td><td>5.4 · 7.3 · 3.7 (connect flow)</td></tr>
+          <tr><td>NFR-3 Graceful degradation</td><td>3.8 (cached fallback, demo toggle) · 6.6 (AI fallback, typed errors)</td></tr>
+          <tr><td>NFR-5 Accessibility</td><td>1.6 · 5.1–5.4 — label plus icon for states, low-distraction layout</td></tr>
+          <tr><td>NFR-6 Privacy and security</td><td>2.1–2.2 (RLS, auth) · 3.5 (server-side token) · 8.1–8.4</td></tr>
+          <tr><td>NFR-7 Explainability</td><td>1.7 (playbook) · 10.1–10.4 (in-app documentation page) · 8.4</td></tr>
+          <tr><td>NFR-8 Portability</td><td>1.8 (GitHub two-way sync) · 9.1–9.2 (clean clone, schema fixtures, Docker)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>How to read the Gantt chart</h2>
+      <ul>
+        <li>One row per work package; phase rows carry a dark summary bar spanning their children.</li>
+        <li>Bars are drawn on calendar dates. Weekends are shaded; the vertical rule marks the last verified activity (30 Nov 2026).</li>
+        <li>The red outline marks activities on the PERT critical path. The strip at the bottom of the chart shows logged hours per day, so the effort spikes are visible where they happened.</li>
+        <li><b>Editing:</b> drag a bar to move it, drag either end to change duration, or edit any date, hour, dependency or predecessor in the WBS tab. All views and the CPM recompute immediately and persist in this browser. <code>Reset</code> restores the as-built baseline.</li>
+      </ul>
+
+      <h2>How the PERT network is computed</h2>
+      <ul>
+        <li>Every activity has a duration in working days (Mon–Fri inclusive), derived from its start and finish dates.</li>
+        <li><b>Forward pass:</b> ES = max(EF of predecessors); EF = ES + duration. <b>Backward pass:</b> LF = min(LS of successors); LS = LF − duration.</li>
+        <li><b>Total float</b> = LS − ES. Activities with zero float form the critical path and drive the project finish date.</li>
+        <li>The network is acyclic; the PERT tab lists every activity's ES/EF/LS/LF and float so the paths can be checked by hand.</li>
+      </ul>
+
+      <h2>Critical path — what actually drove the schedule</h2>
+      <p id="critNarrative"></p>
+
+      <h2>Evidence base</h2>
+      <table>
+        <thead><tr><th>Source</th><th>What it established</th></tr></thead>
+        <tbody>
+          <tr><td>Work Log (133.5 h, 25 Aug – 26 Nov 2026)</td><td>Chronological record of every work session, hours, outcome and tool — the basis for bar dates and hour values.</td></tr>
+          <tr><td>AI Prompt Log (119 entries)</td><td>Dated record of build prompts (CREAO + Lovable), confirming when each engine, view and Edge Function was generated.</td></tr>
+          <tr><td>GitHub — <code>hanaleebey/nextstep-launchpad</code></td><td>Commit messages and dates confirming implementation, fixes, security work and the Nov 29–30 Project Documentation page.</td></tr>
+          <tr><td>Requirements &amp; specs, mockups, Edge Functions</td><td>Deliverable-level definition of each work package (FR-1…FR-11, NFR-1…NFR-8).</td></tr>
+        </tbody>
+      </table>
+      <p class="hint" style="margin-top:14px">Hours shown are logged productive hours; they are not the same as elapsed duration. Where one session produced several components (12, 14 and 15 Oct), hours are split across the work packages the session touched.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =======================================================================
+   NextStep implementation plan — data + CPM engine + editable views
+   Dates are ISO (YYYY-MM-DD). Durations are working days, weekends excluded.
+   ======================================================================= */
+
+//CORE-START
+const ISO = s => {
+  const [y,m,d] = s.split('-').map(Number);
+  return Date.UTC(y, m-1, d);
+};
+const fromISO = s => new Date(ISO(s));
+const toISO = ms => new Date(ms).toISOString().slice(0,10);
+const DAY = 86400000;
+const addDays = (s,n) => toISO(ISO(s) + n*DAY);
+const calDays = (a,b) => Math.round((ISO(b)-ISO(a))/DAY) + 1;
+const isWeekend = ms => { const d = new Date(ms).getUTCDay(); return d===0 || d===6; };
+const workDays = (a,b) => {
+  let n = 0;
+  for (let t = ISO(a); t <= ISO(b); t += DAY) if (!isWeekend(t)) n++;
+  return Math.max(1, n);
+};
+const monthName = (ms, short) => new Date(ms).toLocaleString('en-US',{month: short?'short':'long', timeZone:'UTC'});
+const fmtShort = s => { const d = fromISO(s); return d.toLocaleString('en-US',{day:'numeric',month:'short',timeZone:'UTC'}); };
+
+/** CPM: returns map id -> {es,ef,ls,lf,float,crit,dur} and project duration. */
+function computeCPM(tasks){
+  const byId = new Map(tasks.map(t=>[t.id,t]));
+  const dur = new Map(tasks.map(t=>[t.id, workDays(t.start,t.end)]));
+  const preds = new Map(), succs = new Map();
+  tasks.forEach(t=>{ preds.set(t.id, (t.deps||[]).filter(d=>byId.has(d))); succs.set(t.id, []); });
+  tasks.forEach(t=> (preds.get(t.id)||[]).forEach(p=> succs.get(p).push(t.id)));
+  // Kahn topological order (stable by WBS id)
+  const indeg = new Map(tasks.map(t=>[t.id, preds.get(t.id).length]));
+  const q = tasks.filter(t=>indeg.get(t.id)===0).map(t=>t.id)
+                  .sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const order = [];
+  while(q.length){
+    const id = q.shift(); order.push(id);
+    succs.get(id).slice().sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(s=>{
+      indeg.set(s, indeg.get(s)-1);
+      if (indeg.get(s)===0) q.push(s);
+    });
+  }
+  if (order.length !== tasks.length) throw new Error('Dependency cycle detected');
+  const fwd = new Map();
+  order.forEach(id=>{
+    const es = preds.get(id).reduce((m,p)=> Math.max(m, fwd.get(p).ef), 0);
+    fwd.set(id, {es, ef: es + dur.get(id)});
+  });
+  const projectDur = tasks.reduce((m,t)=> Math.max(m, fwd.get(t.id).ef), 0);
+  const bwd = new Map();
+  [...order].reverse().forEach(id=>{
+    const ss = succs.get(id);
+    const lf = ss.length ? ss.reduce((m,s)=> Math.min(m, bwd.get(s).ls), Infinity) : projectDur;
+    bwd.set(id, {lf, ls: lf - dur.get(id)});
+  });
+  const out = new Map();
+  tasks.forEach(t=>{
+    const f = fwd.get(t.id), b = bwd.get(t.id);
+    const float = +(b.ls - f.es).toFixed(4);
+    out.set(t.id, {dur:dur.get(t.id), es:f.es, ef:f.ef, ls:b.ls, lf:b.lf, float, crit: float <= 0.0001});
+  });
+  return {map: out, projectDur};
+}
+
+/** Ordered critical path(s): follow critical activities from a zero-ES source. */
+function criticalChains(tasks, cpm){
+  const m = cpm.map, ids = tasks.map(t=>t.id);
+  const critPreds = new Map(tasks.map(t=>{
+    const preds = (t.deps||[]).filter(d=>m.has(d));
+    return [t.id, preds.filter(p=> m.get(p).crit && m.get(p).ef === m.get(t.id).es)];
+  }));
+  const ends = ids.filter(id=> m.get(id).crit && m.get(id).ef === cpm.projectDur);
+  const chains = [];
+  const walk = (id, path) => {
+    const p = critPreds.get(id)||[];
+    if (!p.length){ chains.push([id, ...path].reverse()); return; }
+    p.forEach(x=> walk(x, [id, ...path]));
+  };
+  ends.forEach(id=> walk(id, []));
+  // keep the longest chain
+  chains.sort((a,b)=> b.length - a.length);
+  return chains[0] || [];
+}
+
+//CORE-END
+
+/* ---------------------------- as-built data ---------------------------- */
+const BASELINE = {
+  updated: '2026-11-30',
+  phases: [
+    {id:'1',  name:'Project Setup',                  color:'#4F46E5', desc:'Workspace, discovery, requirements, UX architecture, build playbook, platform provisioning'},
+    {id:'2',  name:'Data Model & Authentication',    color:'#0F766E', desc:'Postgres schema, row-level security, typed repository, auth'},
+    {id:'3',  name:'LMS Ingestion & Sync',           color:'#B45309', desc:'Provider seam, Moodle environment, sync Edge Functions, connect flow'},
+    {id:'4',  name:'Estimation & Planning Engines',  color:'#7C3AED', desc:'Signal estimation, capacity allocation, decomposition, buffer and re-planning'},
+    {id:'5',  name:'Application Interface',          color:'#0369A1', desc:'Map, Execute, Running-behind and Settings views'},
+    {id:'6',  name:'AI Agent Layer',                 color:'#BE123C', desc:'AI step planner, agent-estimate function, calibration, provider fallback, degradation'},
+    {id:'7',  name:'Feature Hardening & Polish',     color:'#475569', desc:'Token refresh, completed-work handling, settings rework, type and guard fixes'},
+    {id:'8',  name:'Testing & Security Assurance',   color:'#15803D', desc:'Test plan, attack suite S1–S6, defect fixes, security report page'},
+    {id:'9',  name:'Deployment & Reproducibility',   color:'#0E7490', desc:'Clean-clone setup, schema fixtures, Docker verification, auth redirects'},
+    {id:'10', name:'Project Documentation',          color:'#A16207', desc:'In-app Project Documentation page: public guide, acceptance, cut-over and data conversion'}
+  ],
+  tasks: [
+    // 1 Project Setup
+    {id:'1.1',  phase:'1', name:'Workspace, toolchain and document baseline', start:'2026-08-25', end:'2026-08-25', hours:2, deps:[], status:'Done', evidence:'Canvas module docs, CREAO workspace, shared document templates'},
+    {id:'1.2',  phase:'1', name:'Domain discovery — ADHD and executive-function literature', start:'2026-08-31', end:'2026-09-01', hours:6, deps:['1.1'], status:'Done', evidence:'Literature notes; planning-fallacy and EF research base'},
+    {id:'1.3',  phase:'1', name:'Competitive analysis — study-planner agents and syllabus assistants', start:'2026-09-02', end:'2026-09-02', hours:3, deps:['1.2'], status:'Done', evidence:'Capstone_Project_Research.pdf; 2 comparable repositories reviewed'},
+    {id:'1.4',  phase:'1', name:'Product definition and scope boundaries', start:'2026-08-31', end:'2026-09-03', hours:5, deps:['1.3'], status:'Done', evidence:'project_description.md — one-next-action, two views, phase A/B/C scope'},
+    {id:'1.5',  phase:'1', name:'Requirements specification — FR-1…FR-11, NFR-1…NFR-8', start:'2026-09-07', end:'2026-09-07', hours:4, deps:['1.4'], status:'Done', evidence:'NextStep_Project_Specs.pdf v1.1; stakeholder analysis'},
+    {id:'1.6',  phase:'1', name:'UX architecture — wireframes and hi-fi mockup v1', start:'2026-09-09', end:'2026-09-09', hours:2, deps:['1.5'], status:'Done', evidence:'3 wireframe sketches + nextstep_hifi_mockup.html'},
+    {id:'1.7',  phase:'1', name:'Build playbook and project knowledge base (Prompts 1–24)', start:'2026-10-11', end:'2026-10-12', hours:5, deps:['1.6'], status:'Done', evidence:'NextStep_Lovable_Prompt_Playbook.md; Knowledge.md (under 10k chars)'},
+    {id:'1.8',  phase:'1', name:'Lovable project, app shell and two-way GitHub sync', start:'2026-10-07', end:'2026-10-07', hours:2, deps:['1.7'], status:'Done', evidence:'repo nextstep-launchpad; five-tab shell and design tokens'},
+    {id:'1.9',  phase:'1', name:'Owner Supabase project provisioned and linked', start:'2026-10-12', end:'2026-10-12', hours:2, deps:['1.8'], status:'Done', evidence:'Supabase project, automatic table exposure, connector confirmed'},
+    {id:'1.10', phase:'1', name:'Hi-fi mockup v2 — Moodle connect flow', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['1.7'], status:'Done', evidence:'nextstep_hifi_mockup_v2.html'},
+
+    // 2 Data model & auth
+    {id:'2.1', phase:'2', name:'9-table Postgres schema, RLS policies and typed repository', start:'2026-10-12', end:'2026-10-12', hours:2, deps:['1.9'], status:'Done', evidence:'commit "Added NextStep data model"; src/lib/db repository'},
+    {id:'2.2', phase:'2', name:'Email/password authentication and default settings row', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['2.1'], status:'Done', evidence:'commit "Added auth and default settings"; every row scoped to user_id'},
+    {id:'2.3', phase:'2', name:'Capacity-allocation schema migration', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['2.2'], status:'Done', evidence:'allocation tables and policy migration'},
+    {id:'2.4', phase:'2', name:'Allocation write-policy (RLS) defect fix', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['2.3'], status:'Done', evidence:'commit "Fixed allocation save policy"'},
+
+    // 3 LMS ingestion & sync
+    {id:'3.1',  phase:'3', name:'Provider-agnostic LmsProvider interface and MockProvider', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['2.1'], status:'Done', evidence:'commit "Created LMS abstraction layer"; 4 mock courses, 11 assignments'},
+    {id:'3.2',  phase:'3', name:'LMS option research — Canvas tokens blocked, Moodle selected', start:'2026-10-09', end:'2026-10-09', hours:3, deps:['1.4'], status:'Done', evidence:'NextStep_Moodle_Integration_Guide.md; Gnomio vs MoodleCloud vs Docker'},
+    {id:'3.3',  phase:'3', name:'MoodleCloud site — web services, REST role, service tokens, test users', start:'2026-10-14', end:'2026-10-14', hours:2, deps:['3.2','1.9'], status:'Done', evidence:'next-step-university.moodlecloud.com; nsstudent1/nsstudent2'},
+    {id:'3.4',  phase:'3', name:'Seed, diagnostic and smoke-test scripts + 11-activity test kit', start:'2026-10-14', end:'2026-10-14', hours:4, deps:['3.3'], status:'Done', evidence:'moodle_seed.py, moodle_diag.py, moodle_smoke_test.py; CS340/MKT210/PSY101/ENG210'},
+    {id:'3.5',  phase:'3', name:'moodle-connect Edge Function — token validation, encrypted connection', start:'2026-10-14', end:'2026-10-14', hours:1.3, deps:['3.3','2.1'], status:'Done', evidence:'commit "Create moodle-connect"; secret stored server-side'},
+    {id:'3.6',  phase:'3', name:'moodle-sync Edge Function — pagination, courses, assignments, YouTube durations', start:'2026-10-14', end:'2026-10-14', hours:1.3, deps:['3.5','3.4'], status:'Done', evidence:'commit "Create supabase functions deploy moodle-sync"; YouTube Data API v3'},
+    {id:'3.7',  phase:'3', name:'Connect flow — three-step onboarding with auto-detect preview', start:'2026-10-14', end:'2026-10-14', hours:1.3, deps:['3.6','3.1'], status:'Done', evidence:'commit "Updated Get Started flow"; confidence chips, zero manual entry'},
+    {id:'3.8',  phase:'3', name:'MoodleProvider swap, demo-data toggle and cached fallback', start:'2026-10-14', end:'2026-10-14', hours:1.4, deps:['3.7'], status:'Done', evidence:'commit "Added Demo toggle and notice"; graceful degradation'},
+    {id:'3.9',  phase:'3', name:'Sync fixes — duplicate assignments, template reuse, timing', start:'2026-10-14', end:'2026-10-14', hours:1.4, deps:['3.8'], status:'Done', evidence:'commits "Fixed duplicate assignments", "Fixed template reuse & timing"'},
+    {id:'3.10', phase:'3', name:'core_enrol_get_users_courses workaround and smoke-test pass', start:'2026-10-15', end:'2026-10-15', hours:2, deps:['3.9'], status:'Done', evidence:'NextStep_Moodle_Test_Environment.md; documented workaround'},
+
+    // 4 Engines
+    {id:'4.1', phase:'4', name:'Signal-based estimation engine — video, reading, quiz, writing + confidence', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['3.1'], status:'Done', evidence:'commit "Built signal-based estimator"; unit tests'},
+    {id:'4.2', phase:'4', name:'Weekly capacity allocation with floor, cap and over-capacity warning', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['4.1'], status:'Done', evidence:'commit "Implemented weekly allocation"'},
+    {id:'4.3', phase:'4', name:'Decomposition engine — 4–8 timeboxed steps with done-criteria', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['4.2'], status:'Done', evidence:'commit "Created agent/decompose.ts"; deterministic templates'},
+    {id:'4.4', phase:'4', name:'Buffer / slack engine — Green/Amber/Red and "no room to be behind"', start:'2026-10-14', end:'2026-10-14', hours:1, deps:['4.3'], status:'Done', evidence:'commit "Added buffer engine and tests"; boundary tests'},
+    {id:'4.5', phase:'4', name:'Re-planning engine — single recommended plan and activity log', start:'2026-10-14', end:'2026-10-14', hours:1, deps:['4.4'], status:'Done', evidence:'commit "Created agent replan engine"; recomputes buffers'},
+
+    // 5 Interface
+    {id:'5.1', phase:'5', name:'Map view — urgency sort, progress, buffer chips, 7-day timeline', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['3.1','2.1'], status:'Done', evidence:'commit "Built Map tab with urgency"'},
+    {id:'5.2', phase:'5', name:'Execute view — countdown, good-enough checklist, Done/Blocked/Stopped', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['5.1','4.3'], status:'Done', evidence:'commit "Built Execute flow"'},
+    {id:'5.3', phase:'5', name:'Running-behind view and single re-plan option card', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['4.4','5.1'], status:'Done', evidence:'commit "Built Running behind tab"'},
+    {id:'5.4', phase:'5', name:'Settings page — weekly hours, timezone, manual overrides', start:'2026-10-12', end:'2026-10-12', hours:1, deps:['5.1','4.2'], status:'Done', evidence:'commits "Added Settings page & nav", "Removed study window"'},
+
+    // 6 AI layer
+    {id:'6.1', phase:'6', name:'AI step planner panel for assignments with no steps', start:'2026-10-14', end:'2026-10-14', hours:1.3, deps:['5.2','3.7'], status:'Done', evidence:'commit "Added AI step planner panel"; per-row loading and retry'},
+    {id:'6.2', phase:'6', name:'agent-estimate Edge Function — plan and refine modes, strict JSON schema', start:'2026-10-14', end:'2026-10-14', hours:2.3, deps:['6.1','1.9'], status:'Done', evidence:'commit "Create agent-estimate edge function"; deployed with Supabase CLI'},
+    {id:'6.3', phase:'6', name:'Calibration loop and Execute wiring — median multiplier, sample rejection', start:'2026-10-14', end:'2026-10-14', hours:2, deps:['6.2','5.2'], status:'Done', evidence:'commits "Added speed calibration logic", "Wired Execute flow & UI"'},
+    {id:'6.4', phase:'6', name:'AI refine mode wired into the estimator', start:'2026-10-14', end:'2026-10-14', hours:0.7, deps:['6.2'], status:'Done', evidence:'commit "Added AI refine mode"'},
+    {id:'6.5', phase:'6', name:'AI provider switch — Gemini to Groq gpt-oss-120b with model fallback', start:'2026-10-15', end:'2026-10-15', hours:2, deps:['6.4'], status:'Done', evidence:'Supabase Edge Function secrets; 30 RPM fits an 11-item burst'},
+    {id:'6.6', phase:'6', name:'Error handling and graceful degradation across AI and sync paths', start:'2026-10-15', end:'2026-10-15', hours:4, deps:['6.5','3.10'], status:'Done', evidence:'Oct 15 commits; AI failure falls back to deterministic planner'},
+
+    // 7 Hardening
+    {id:'7.1', phase:'7', name:'Moodle sync — fresh signed-in token, 401 refresh, signed-out skip', start:'2026-11-10', end:'2026-11-10', hours:1, deps:['6.6'], status:'Done', evidence:'commit f7eb112 (10 Nov)'},
+    {id:'7.2', phase:'7', name:'Hide completed work; one-action mark-done with undo and reopen', start:'2026-11-11', end:'2026-11-11', hours:1, deps:['5.2'], status:'Done', evidence:'commit 4cffdb4 (11 Nov)'},
+    {id:'7.3', phase:'7', name:'Settings rework — grouped cards, account and credential editing', start:'2026-11-11', end:'2026-11-11', hours:1, deps:['5.4'], status:'Done', evidence:'commits cd392fd, edcef5c (11 Nov)'},
+    {id:'7.4', phase:'7', name:'Empty-announcement plan guard and strict optional-type fixes', start:'2026-11-11', end:'2026-11-11', hours:1, deps:['6.1'], status:'Done', evidence:'commits 6e4624c, 5fb94b8 (11 Nov)'},
+
+    // 8 Testing & security
+    {id:'8.1', phase:'8', name:'Test plan and six-step attack methodology', start:'2026-11-25', end:'2026-11-25', hours:1, deps:['7.1','7.2','7.3','7.4'], status:'Done', evidence:'NextStep_Testing_Plan.md'},
+    {id:'8.2', phase:'8', name:'Security suite S1–S6 executed against the deployed application', start:'2026-11-26', end:'2026-11-26', hours:2, deps:['8.1'], status:'Done', evidence:'public/security-results.json; commits 23ed9f1…e01fa79'},
+    {id:'8.3', phase:'8', name:'Defect fixes — connect validation, duplicate-write guard, auth guard', start:'2026-11-26', end:'2026-11-26', hours:1.5, deps:['8.2'], status:'Done', evidence:'26 Nov commits; each attack re-run'},
+    {id:'8.4', phase:'8', name:'17-page security report and /test-report evidence page', start:'2026-11-26', end:'2026-11-26', hours:1, deps:['8.3'], status:'Done', evidence:'public/security-test-report.pdf; commit a3a5d7f'},
+
+    // 9 Deployment
+    {id:'9.1', phase:'9', name:'Clean-clone setup guide and reproducible schema fixtures', start:'2026-11-28', end:'2026-11-28', hours:1.5, deps:['8.4'], status:'Done', evidence:'commits 90e366f, 4703676 (28 Nov)'},
+    {id:'9.2', phase:'9', name:'Docker-backed clean-clone verification', start:'2026-11-28', end:'2026-11-28', hours:1, deps:['9.1'], status:'Done', evidence:'commit e99aaa1 (28 Nov)'},
+    {id:'9.3', phase:'9', name:'Auth confirmation redirect-origin fix', start:'2026-11-29', end:'2026-11-29', hours:0.5, deps:['8.3'], status:'Done', evidence:'commit c8c6a0e (29 Nov)'},
+
+    // 10 Project documentation
+    {id:'10.1', phase:'10', name:'Project Documentation page created and linked from Settings', start:'2026-11-29', end:'2026-11-29', hours:1, deps:['9.2','9.3'], status:'Done', evidence:'commit 557bae7 — in-app /documentation page'},
+    {id:'10.2', phase:'10', name:'Documentation page opened to public without sign-in', start:'2026-11-29', end:'2026-11-29', hours:0.5, deps:['10.1'], status:'Done', evidence:'commit 07441cb (29 Nov)'},
+    {id:'10.3', phase:'10', name:'Comprehensive public documentation guide', start:'2026-11-30', end:'2026-11-30', hours:2, deps:['10.2'], status:'Done', evidence:'commit a9951b4 (30 Nov)'},
+    {id:'10.4', phase:'10', name:'Acceptance, cut-over and data-conversion guidance; Execute outcome meanings', start:'2026-11-30', end:'2026-11-30', hours:1, deps:['10.3'], status:'Done', evidence:'commit d1d449b (30 Nov)'}
+  ]
+};
+
+/* ---------------------------- state ---------------------------- */
+const KEY = 'nextstep-impl-plan-v1';
+let state = load();
+let dayW = 16;
+let showCrit = true, showHeat = true, showPhaseBars = true;
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if (raw){
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.tasks) && d.tasks.length) return d;
+    }
+  }catch(e){ console.warn('stored plan unreadable', e); }
+  return JSON.parse(JSON.stringify(BASELINE));
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ console.warn('could not persist', e); }
+}
+
+const phase = id => state.phases.find(p=>p.id===id) || {id, name:'Unassigned', color:'#94A3B8'};
+const taskById = id => state.tasks.find(t=>t.id===id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function planRange(){
+  const starts = state.tasks.map(t=>ISO(t.start));
+  const ends = state.tasks.map(t=>ISO(t.end));
+  return {min: addDays(toISO(Math.min(...starts)), -2), max: addDays(toISO(Math.max(...ends)), 3)};
+}
+function kpis(){
+  const totalHours = state.tasks.reduce((s,t)=> s + (+t.hours||0), 0);
+  const {min,max} = planRange();
+  const aMin = toISO(Math.min(...state.tasks.map(t=>ISO(t.start))));
+  const aMax = toISO(Math.max(...state.tasks.map(t=>ISO(t.end))));
+  const cpm = computeCPM(state.tasks);
+  const chain = criticalChains(state.tasks, cpm);
+  const spanDays = calDays(min,max)-5;
+  const critHours = chain.reduce((s,id)=> s + (+taskById(id).hours||0), 0);
+  const workingSpan = workDays(min,max)-4;
+  const weeks = Math.max(1, Math.round(spanDays/7));
+  const lms = state.tasks.find(t=>t.id==='3.10');
+  const lmsFloat = lms && cpm.map.has(lms.id) ? cpm.map.get(lms.id).float : null;
+  const rows = [
+    ['Window', `${fmtShort(aMin)} – ${fmtShort(aMax)}`, `${spanDays} calendar days · ${workingSpan} weekdays`],
+    ['Phases', state.phases.length, `${state.tasks.length} work packages`],
+    ['Logged effort', `${totalHours.toFixed(1)} h`, `${(totalHours/weeks).toFixed(1)} h / week average`],
+    ['Critical path', `${chain.length} tasks`, `${cpm.projectDur} working days · ${critHours.toFixed(1)} h`],
+    ['LMS branch float', lmsFloat===null?'—':`${lmsFloat} wd`, 'parallel to the critical path'],
+    ['Repository', '97 commits', 'created 7 Oct · docs 30 Nov']
+  ];
+  document.getElementById('kpis').innerHTML = rows.map(r=>
+    `<div class="kpi"><div class="k">${r[0]}</div><div class="v">${r[1]}</div><div class="h">${r[2]}</div></div>`).join('');
+}
+
+/* ---------------------------- Gantt ---------------------------- */
+function renderGantt(){
+  const {min,max} = planRange();
+  const total = calDays(min,max);
+  const width = total * dayW;
+  const canvas = document.getElementById('gCanvas');
+  const labels = document.getElementById('gLabels');
+  const cpm = computeCPM(state.tasks);
+  const critSet = new Set([...cpm.map].filter(([,v])=>v.crit).map(([k])=>k));
+
+  // header
+  let head = `<div class="g-head" style="width:${width}px">`;
+  head += `<div class="today-lbl" style="left:${xOf('2026-11-30',min)}px;transform:translateX(calc(-100% - 7px))">last verified activity · 30 Nov</div>`;
+  let m = ISO(min);
+  while (m <= ISO(max)){
+    const d = new Date(m);
+    const daysInMonth = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)).getUTCDate();
+    const from = Math.max(m, ISO(min));
+    const to = Math.min(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), daysInMonth), ISO(max));
+    const left = (from-ISO(min))/DAY*dayW;
+    const w = ((to-from)/DAY+1)*dayW;
+    head += `<div class="month" style="left:${left}px;width:${w}px">${monthName(m,true)} ${new Date(m).getUTCFullYear()}</div>`;
+    m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 1);
+  }
+  for (let i=0;i<total;i++){
+    const t = ISO(min)+i*DAY;
+    const x = i*dayW;
+    if (isWeekend(t)) head += `<div class="wkend-head" style="left:${x}px;width:${dayW}px"></div>`;
+    if (dayW >= 18) head += `<div class="daynum" style="left:${x}px;width:${dayW}px">${new Date(t).getUTCDate()}</div>`;
+    else if (new Date(t).getUTCDay()===1) head += `<div class="daynum" style="left:${x}px;width:${dayW*7}px;text-align:left;padding-left:2px">${new Date(t).getUTCDate()}</div>`;
+  }
+  head += `</div>`;
+
+  // rows geometry: 58px header, then one 32px row per phase + task
+  const rowsH = (state.tasks.length + state.phases.length) * 32;
+  const rowsEnd = 58 + rowsH;
+
+  // weekend columns
+  let wk = '';
+  for (let i=0;i<total;i++){
+    const t = ISO(min)+i*DAY;
+    if (isWeekend(t)) wk += `<div class="wkend" style="left:${i*dayW}px;width:${dayW}px;top:58px;height:${rowsH}px"></div>`;
+  }
+
+  // heat strip: logged hours spread over the working days of each package
+  const hoursByDay = {};
+  state.tasks.forEach(t=>{
+    let days = [];
+    for (let i=0;i<calDays(t.start,t.end);i++){
+      const d = addDays(t.start,i);
+      if (!isWeekend(ISO(d))) days.push(d);
+    }
+    if (!days.length) days = [t.start];
+    const per = (+t.hours||0)/days.length;
+    days.forEach(d=> hoursByDay[d] = (hoursByDay[d]||0) + per);
+  });
+  const maxH = Math.max(1, ...Object.values(hoursByDay));
+  let heat = '';
+  if (showHeat){
+    Object.entries(hoursByDay).forEach(([d,h])=>{
+      const x = (ISO(d)-ISO(min))/DAY*dayW;
+      const hh = Math.max(3, Math.round(18*h/maxH));
+      heat += `<div class="hbar" style="left:${x+1}px;width:${Math.max(3,dayW-2)}px;height:${hh}px" title="${fmtShort(d)} · ${h.toFixed(1)} h logged"></div>`;
+    });
+    heat = `<div class="heat" style="top:${rowsEnd}px;left:0;width:${width}px">${heat}<div style="position:absolute;left:6px;top:5px;font-size:9px;color:#64748B;z-index:1">logged hours / day</div></div>`;
+  }
+
+  // rows
+  let labRows = '';
+  let gRows = '';
+  let y = 58;
+  state.phases.forEach(p=>{
+    const kids = state.tasks.filter(t=>t.phase===p.id);
+    if (!kids.length) return;
+    const s = addDays(toISO(Math.min(...kids.map(k=>ISO(k.start)))),0);
+    const e = addDays(toISO(Math.max(...kids.map(k=>ISO(k.end)))),0);
+    const hrs = kids.reduce((a,k)=>a+(+k.hours||0),0);
+    labRows += `<div class="row phase"><span class="rid">${p.id}</span>
+      <span class="swatch" style="background:${p.color}"></span>
+      <span class="rnm">${esc(p.name)}</span><span class="rd">${kids.length} · ${hrs.toFixed(1)}h</span></div>`;
+    gRows += `<div class="g-row" style="top:${y}px"></div>`;
+    if (showPhaseBars) gRows += `<div class="pbar" style="left:${xOf(s,min)}px;width:${Math.max(dayW, calDays(s,e)*dayW)}px;top:${y+11}px;background:${p.color}" title="${esc(p.name)} · ${fmtShort(s)} – ${fmtShort(e)}"></div>`;
+    y += 32;
+
+    kids.forEach(t=>{
+      const x = xOf(t.start,min);
+      const w = Math.max(dayW*0.9, calDays(t.start,t.end)*dayW);
+      const c = p.color;
+      const crit = showCrit && critSet.has(t.id);
+      const tip = `${t.id} ${t.name}\n${fmtShort(t.start)} – ${fmtShort(t.end)} · ${calDays(t.start,t.end)}d · ${t.hours}h\nPred: ${(t.deps||[]).join(', ')||'none'}${crit?'\nCRITICAL PATH':''}`;
+      labRows += `<div class="row"><span class="rid">${t.id}</span>
+        <span class="rnm" title="${esc(t.name)}">${esc(t.name)}</span>
+        <span class="rd">${calDays(t.start,t.end)}d</span></div>`;
+      gRows += `<div class="g-row" style="top:${y}px"></div>
+        <div class="bar ${crit?'crit':''}" data-id="${t.id}" style="left:${x}px;width:${w}px;top:${y+7}px;background:${c}" title="${esc(tip)}">
+          <span>${w>90?esc(t.id+' · '+t.name):''}</span>
+        </div>`;
+      y += 32;
+    });
+  });
+
+  // gaps with no logged work — shown honestly rather than smoothed over
+  const busy = new Set();
+  state.tasks.forEach(t=>{
+    for (let i=0;i<calDays(t.start,t.end);i++) busy.add(addDays(t.start,i));
+  });
+  const gaps = [];
+  let runStart = null, runLen = 0, runEnd = null;
+  for (let i=0;i<total;i++){
+    const d = toISO(ISO(min)+i*DAY);
+    if (isWeekend(ISO(d))) continue;            // weekends do not break a gap
+    if (!busy.has(d)){
+      if (runStart===null){ runStart = d; runLen = 0; }
+      runLen++; runEnd = d;
+    } else if (runStart!==null){
+      if (runLen >= 10) gaps.push({start:runStart, end:runEnd, len:runLen});
+      runStart = null; runLen = 0;
+    }
+  }
+  if (runStart!==null && runLen >= 10) gaps.push({start:runStart, end:runEnd, len:runLen});
+  gaps.slice(0,4).forEach(g=>{
+    const gx = xOf(g.start,min), gw = calDays(g.start,g.end)*dayW;
+    gRows += `<div class="gapband" style="left:${gx}px;width:${gw}px;height:${rowsH}px">
+      <span>no product work logged · ${fmtShort(g.start)} – ${fmtShort(g.end)}</span></div>`;
+  });
+
+  // last-verified-activity rule
+  gRows += `<div class="today" style="left:${xOf('2026-11-30',min)}px;height:${rowsH}px"></div>`;
+  if (showHeat) gRows += heat;
+
+  canvas.style.width = width+'px';
+  canvas.style.height = (rowsEnd + (showHeat?26:0) + 2)+'px';
+  canvas.innerHTML = head + wk + gRows;
+  labels.innerHTML = labRows;
+  document.querySelector('.g-head-labels').style.width = '100%';
+  bindDrag();
+}
+
+function xOf(date, min){ return (ISO(date)-ISO(min))/DAY*dayW; }
+
+function bindDrag(){
+  document.querySelectorAll('#gCanvas .bar').forEach(bar=>{
+    bar.addEventListener('mousedown', ev=>{
+      const rect0 = bar.getBoundingClientRect();
+      const off = ev.clientX - rect0.left;
+      const edge = Math.min(5, rect0.width/4);
+      const mode = off <= edge ? 'l' : off >= rect0.width - edge ? 'r' : 'move';
+      ev.preventDefault(); ev.stopPropagation();
+      const t = taskById(bar.dataset.id); if (!t) return;
+      const x0 = ev.clientX, s0 = t.start, e0 = t.end, w0 = bar.offsetWidth, l0 = bar.offsetLeft;
+      bar.style.cursor = 'grabbing';
+      const move = e=>{
+        const dd = Math.round((e.clientX - x0)/dayW);
+        if (mode==='move'){
+          bar.style.left = (l0 + dd*dayW)+'px';
+        } else if (mode==='r'){
+          bar.style.width = Math.max(dayW, w0 + dd*dayW)+'px';
+        } else {
+          const nw = Math.max(dayW, w0 - dd*dayW);
+          bar.style.width = nw+'px';
+          bar.style.left = (l0 + (w0-nw))+'px';
+        }
+      };
+      const up = e=>{
+        const dd = Math.round((e.clientX - x0)/dayW);
+        if (dd !== 0){
+          if (mode==='move'){ t.start = addDays(s0,dd); t.end = addDays(e0,dd); }
+          else if (mode==='r'){ t.end = addDays(e0, Math.max(0,dd)); if (ISO(t.end) < ISO(t.start)) t.end = t.start; }
+          else { t.start = addDays(s0, Math.min(dd, calDays(s0,e0)-1)); if (ISO(t.start) > ISO(t.end)) t.start = t.end; }
+          save(); renderAll();
+        } else renderGantt();
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    });
+  });
+}
+
+/* ---------------------------- WBS ---------------------------- */
+function renderWBS(){
+  const body = document.getElementById('wbsBody');
+  let html = '';
+  state.phases.forEach(p=>{
+    const kids = state.tasks.filter(t=>t.phase===p.id);
+    html += `<tr class="phase-row"><td class="id">${p.id}</td>
+      <td><input value="${esc(p.name)}" data-kind="phase" data-id="${p.id}" style="font-weight:650;background:transparent;border-left:3px solid ${p.color};padding-left:8px"></td>
+      <td colspan="7" class="hint">${esc(p.desc||'')}</td><td></td><td></td></tr>`;
+    kids.forEach(t=>{
+      const d = calDays(t.start,t.end);
+      html += `<tr>
+        <td class="id">${t.id}</td>
+        <td class="nm"><input value="${esc(t.name)}" data-kind="name" data-id="${t.id}"></td>
+        <td><select data-kind="phase" data-id="${t.id}">${state.phases.map(x=>`<option value="${x.id}" ${x.id===t.phase?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td>
+        <td><input class="dt" type="date" value="${t.start}" data-kind="start" data-id="${t.id}"></td>
+        <td><input class="dt" type="date" value="${t.end}" data-kind="end" data-id="${t.id}"></td>
+        <td style="color:#64748B;font-variant-numeric:tabular-nums">${d}d</td>
+        <td><input class="num" type="number" step="0.1" value="${t.hours}" data-kind="hours" data-id="${t.id}"></td>
+        <td><input class="dep" value="${esc((t.deps||[]).join(', '))}" data-kind="deps" data-id="${t.id}" placeholder="—"></td>
+        <td><select data-kind="status" data-id="${t.id}">${['Done','In progress','Planned'].map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select></td>
+        <td><input value="${esc(t.evidence||'')}" data-kind="evidence" data-id="${t.id}" style="color:#475569"></td>
+        <td><button class="del" title="Delete task" data-del="${t.id}">×</button></td>
+      </tr>`;
+    });
+  });
+  body.innerHTML = html;
+
+  body.querySelectorAll('input,select').forEach(el=>{
+    el.addEventListener('change', ev=>{
+      const kind = el.dataset.kind, id = el.dataset.id;
+      if (kind==='phase'){ const p = state.phases.find(x=>x.id===id); if (p) p.name = el.value; else { const t=taskById(id); if (t) t.phase = el.value; } }
+      else {
+        const t = taskById(id); if (!t) return;
+        if (kind==='hours') t.hours = Math.max(0, +el.value||0);
+        else if (kind==='deps') t.deps = el.value.split(',').map(s=>s.trim()).filter(s=>s && taskById(s)).filter(s=>s!==t.id);
+        else t[kind] = el.value;
+        if (ISO(t.end) < ISO(t.start)) t.end = t.start;
+      }
+      save(); renderAll();
+    });
+  });
+  body.querySelectorAll('[data-del]').forEach(b=> b.addEventListener('click', ()=>{
+    state.tasks = state.tasks.filter(t=>t.id!==b.dataset.del);
+    state.tasks.forEach(t=> t.deps = (t.deps||[]).filter(d=>d!==b.dataset.del));
+    save(); renderAll();
+  }));
+}
+
+/* ---------------------------- PERT ---------------------------- */
+let pertScale = 1, lastPertW = 900;
+function renderPERT(){
+  const cpm = computeCPM(state.tasks);
+  const chain = criticalChains(state.tasks, cpm);
+  const chainSet = new Set(chain);
+  const host = document.getElementById('pertHost');
+  const scroll = document.getElementById('pertScroll');
+  const critOnly = document.getElementById('cbCritOnly').checked;
+  const showFloat = document.getElementById('cbFloat').checked;
+
+  const tasks = critOnly ? state.tasks.filter(t=> cpm.map.get(t.id).crit) : state.tasks;
+  const byId = new Map(tasks.map(t=>[t.id,t]));
+  // longest-path layers
+  const layer = new Map();
+  const visit = (id, seen) => {
+    if (layer.has(id)) return layer.get(id);
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    const preds = (byId.get(id).deps||[]).filter(d=>byId.has(d));
+    const l = preds.length ? Math.max(...preds.map(p=>visit(p,seen)+1)) : 0;
+    seen.delete(id);
+    layer.set(id, l);
+    return l;
+  };
+  tasks.forEach(t=> visit(t.id, new Set()));
+
+  const maxLayer = Math.max(...tasks.map(t=>layer.get(t.id)));
+  const perLayer = {};
+  tasks.forEach(t=>{ (perLayer[layer.get(t.id)] ||= []).push(t); });
+  Object.values(perLayer).forEach(arr=> arr.sort((a,b)=> cpm.map.get(a.id).es - cpm.map.get(b.id).es || a.id.localeCompare(b.id,undefined,{numeric:true})));
+
+  const NW = 152, NH = 74, GX = 56, GY = 12;
+  const colX = l => 24 + l*(NW+GX);
+  const maxRows = Math.max(...Object.values(perLayer).map(a=>a.length));
+  // lanes start at the top; parallel activities stack downward
+  const nodeY = new Map();
+  tasks.forEach(t=>{
+    const l = layer.get(t.id), arr = perLayer[l], i = arr.indexOf(t);
+    nodeY.set(t.id, 40 + i*(NH+GY));
+  });
+
+  const W = colX(maxLayer)+NW+40;
+  lastPertW = W;
+  const H = 40 + maxRows*NH + (maxRows-1)*GY + 40;
+
+  let edges = '', nodes = '';
+  tasks.forEach(t=>{
+    (t.deps||[]).filter(d=>byId.has(d)).forEach(d=>{
+      const isCrit = chainSet.has(t.id) && chainSet.has(d) && cpm.map.get(d).ef === cpm.map.get(t.id).es;
+      if (critOnly && !isCrit) return;
+      const x1 = colX(layer.get(d))+NW, y1 = nodeY.get(d)+NH/2;
+      const x2 = colX(layer.get(t.id)), y2 = nodeY.get(t.id)+NH/2;
+      const dx = Math.max(24,(x2-x1)/2);
+      edges += `<path class="edge ${isCrit?'crit':''}" d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" marker-end="url(#arrow${isCrit?'C':''})"/>`;
+    });
+  });
+
+  tasks.forEach(t=>{
+    const m = cpm.map.get(t.id);
+    if (critOnly && !m.crit) return;
+    const x = colX(layer.get(t.id)), y = nodeY.get(t.id);
+    const nm = t.name.length > 38 ? t.name.slice(0,37)+'…' : t.name;
+    nodes += `<g class="node ${m.crit?'crit':''}" transform="translate(${x},${y})">
+      <rect class="node-rect" width="${NW}" height="${NH}"></rect>
+      <rect x="1.5" y="1.5" width="3.5" height="${NH-3}" rx="2" fill="${phase(t.phase).color}"></rect>
+      <text class="nid" x="11" y="14">${t.id}</text>
+      <text class="nid" x="${NW-9}" y="14" text-anchor="end" style="fill:${m.crit?'#B91C1C':'#94A3B8'}">${m.dur}d</text>
+      <text class="nm" x="11" y="32">${esc(nm.split('—')[0].trim().slice(0,22))}</text>
+      <text class="nmeta" x="11" y="47">${esc(nm.split('—')[1]?nm.split('—')[1].trim().slice(0,25):'')}</text>
+      <line x1="10" y1="55" x2="${NW-8}" y2="55" stroke="#EEF2F7"></line>
+      <text class="nmeta" x="11" y="67">ES ${m.es} · EF ${m.ef}</text>
+      <text class="nmeta" x="${NW-9}" y="67" text-anchor="end">LS ${m.ls} · LF ${m.lf}</text>
+      ${showFloat && m.float>0 ? `<text class="nmeta" x="${NW-9}" y="47" text-anchor="end" style="fill:#94A3B8">+${m.float}d</text>` : ''}
+    </g>`;
+  });
+
+  host.innerHTML = `<svg id="pertSvg" width="${W*pertScale}" height="${H*pertScale}" viewBox="0 0 ${W} ${H}" style="display:block">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#CBD5E1"/></marker>
+      <marker id="arrowC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#B91C1C"/></marker>
+    </defs>${edges}${nodes}</svg>`;
+
+  document.getElementById('pertSummary').innerHTML =
+    `Project duration <b>${cpm.projectDur} working days</b> · critical activities <b>${chain.length}</b>`;
+
+  // CPM table
+  const cbody = document.getElementById('cpmBody');
+  cbody.innerHTML = state.tasks.map(t=>{
+    const m = cpm.map.get(t.id);
+    return `<tr class="${m.crit?'crit':''}">
+      <td>${t.id}</td><td>${esc(t.name)}</td><td>${m.dur}</td>
+      <td>${m.es}</td><td>${m.ef}</td><td>${m.ls}</td><td>${m.lf}</td>
+      <td>${m.float===0?'0':m.float}</td><td>${m.crit?'YES':''}</td></tr>`;
+  }).join('');
+
+  document.getElementById('critNarrative').innerHTML =
+    `<b>${chain.length} activities, ${cpm.projectDur} working days.</b> ` +
+    chain.map(id=> `<code>${id}</code> ${esc(taskById(id).name)}`).join(' → ') +
+    `<br><span class="hint">Any slip on this sequence moves the finish date. The parallel chains (engines, interface, AI layer) carry float and can absorb delay without moving delivery.</span>`;
+}
+
+/* ---------------------------- doc bits ---------------------------- */
+function renderGuide(){
+  const pt = document.getElementById('phaseTable');
+  pt.innerHTML = state.phases.map(p=>{
+    const kids = state.tasks.filter(t=>t.phase===p.id);
+    const hrs = kids.reduce((a,k)=>a+(+k.hours||0),0);
+    const s = kids.length ? fmtShort(toISO(Math.min(...kids.map(k=>ISO(k.start))))) : '—';
+    const e = kids.length ? fmtShort(toISO(Math.max(...kids.map(k=>ISO(k.end))))) : '—';
+    return `<tr><td><span class="swatch" style="background:${p.color}"></span><b>${p.id}. ${esc(p.name)}</b></td>
+      <td>${esc(p.desc||'')}</td><td>${kids.length} tasks · ${hrs.toFixed(1)} h<br><span class="hint">${s} – ${e}</span></td></tr>`;
+  }).join('');
+}
+
+/* ---------------------------- export ---------------------------- */
+function download(name, text, type){
+  const blob = new Blob([text], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+function csv(){
+  const head = ['WBS','Task','Phase','Start','Finish','Calendar days','Working days','Hours','Predecessors','Status','Critical','Evidence'];
+  const cpm = computeCPM(state.tasks);
+  const rows = state.tasks.map(t=>[
+    t.id, t.name, phase(t.phase).name, t.start, t.end, calDays(t.start,t.end), cpm.map.get(t.id).dur,
+    t.hours, (t.deps||[]).join(';'), t.status, cpm.map.get(t.id).crit?'YES':'', t.evidence||''
+  ]);
+  const q = v => `"${String(v==null?'':v).replace(/"/g,'""')}"`;
+  return [head, ...rows].map(r=>r.map(q).join(',')).join('\r\n');
+}
+
+/* ---------------------------- wiring ---------------------------- */
+function renderAll(){ kpis(); renderGantt(); renderWBS(); renderPERT(); renderGuide(); }
+
+document.getElementById('tabs').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#tabs button').forEach(x=> x.classList.toggle('on', x===b));
+  document.querySelectorAll('.panel').forEach(p=> p.classList.toggle('on', p.id === 'p-'+b.dataset.p));
+  if (b.dataset.p === 'pert') renderPERT();
+});
+
+document.getElementById('cbCrit').addEventListener('change', e=>{ showCrit = e.target.checked; renderGantt(); });
+document.getElementById('cbHeat').addEventListener('change', e=>{ showHeat = e.target.checked; renderGantt(); });
+document.getElementById('cbDep').addEventListener('change', e=>{ showPhaseBars = e.target.checked; renderGantt(); });
+document.getElementById('zoom').addEventListener('input', e=>{ dayW = +e.target.value; renderGantt(); });
+document.getElementById('cbCritOnly').addEventListener('change', renderPERT);
+document.getElementById('cbFloat').addEventListener('change', renderPERT);
+document.getElementById('btnFit').addEventListener('click', ()=>{ fitGantt(); renderGantt(); });
+document.getElementById('btnPertFit').addEventListener('click', ()=>{
+  const el = document.getElementById('pertScroll');
+  pertScale = Math.max(0.35, Math.min(1.5, (el.clientWidth - 30) / lastPertW));
+  renderPERT();
+});
+document.getElementById('btnPertZoomIn').addEventListener('click', ()=>{ pertScale = Math.min(1.6, pertScale+0.1); renderPERT(); });
+document.getElementById('btnPertZoomOut').addEventListener('click', ()=>{ pertScale = Math.max(0.5, pertScale-0.1); renderPERT(); });
+
+function addTask(){
+  const phaseId = state.phases[state.phases.length-1].id;
+  const last = state.tasks[state.tasks.length-1];
+  const base = last ? last.end : '2026-11-30';
+  const ids = state.tasks.map(t=>t.id).filter(id=>id.startsWith(phaseId+'.'));
+  const next = ids.length ? Math.max(...ids.map(id=>+id.split('.')[1]))+1 : 1;
+  const t = {id:`${phaseId}.${next}`, phase:phaseId, name:'New work package', start:addDays(base,1), end:addDays(base,1),
+             hours:1, deps:[], status:'Planned', evidence:''};
+  state.tasks.push(t); save(); renderAll();
+}
+document.getElementById('btnAddTask').addEventListener('click', addTask);
+document.getElementById('btnAddTask2').addEventListener('click', addTask);
+function addPhase(){
+  const id = String(state.phases.length+1);
+  const colors = ['#9333EA','#0891B2','#65A30D','#EA580C','#DB2777'];
+  state.phases.push({id, name:'New phase '+id, color:colors[(state.phases.length)%colors.length], desc:'Describe the phase scope'});
+  save(); renderAll();
+}
+document.getElementById('btnAddPhase').addEventListener('click', addPhase);
+document.getElementById('btnAddPhase2').addEventListener('click', addPhase);
+document.getElementById('btnReset').addEventListener('click', ()=>{
+  if (!confirm('Restore the as-built baseline? Your edits in this browser will be lost.')) return;
+  state = JSON.parse(JSON.stringify(BASELINE)); save(); renderAll();
+});
+document.getElementById('btnJson').addEventListener('click', ()=> download('nextstep-implementation-plan.json', JSON.stringify(state,null,2), 'application/json'));
+document.getElementById('btnPrint').addEventListener('click', ()=> window.print());
+document.getElementById('btnCsv').addEventListener('click', ()=> download('nextstep-implementation-plan.csv', csv(), 'text/csv'));
+
+// default zoom fits the whole window; the slider or Fit re-scales
+function fitGantt(){
+  const el = document.getElementById('ganttScroll');
+  const total = calDays(planRange().min, planRange().max);
+  dayW = Math.max(8, Math.min(26, Math.floor((el.clientWidth - 350) / total)));
+  document.getElementById('zoom').value = dayW;
+}
+document.getElementById('zoom').value = dayW;
+renderAll();
+if (window.requestAnimationFrame) requestAnimationFrame(()=>{ fitGantt(); renderGantt(); });
+else { fitGantt(); renderGantt(); }
+</script>
+</body>
+</html>
