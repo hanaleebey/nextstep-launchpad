@@ -1,6 +1,7 @@
 // Public, static project reference. No account data, credentials or live queries.
 export const documentationSections = [
   { id: "overview", title: "Project overview", group: "Start here" },
+  { id: "about", title: "About the Project", group: "Start here" },
   { id: "setup", title: "Get the source & set up", group: "Start here" },
   { id: "requirements", title: "Design & requirements", group: "Technical reference" },
   { id: "system", title: "System architecture", group: "Technical reference" },

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronDown, Clipboard, Download, ExternalLink, Github, Info, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ProjectReflection } from "@/components/project-reflection";
 import { AgentLoopDiagram, ArchitectureDiagram, BufferChart, CapacityChart, ObjectModelDiagram } from "@/components/documentation-diagrams";
 import { acceptanceTests, conversionStages, cutoverMethods, dictionary, documentationSections, executeOutcomes, githubRepositoryUrl, modules, requirements, screens, securityCases, testGroups, troubleshooting } from "@/lib/documentation-content";
 import readme from "../../README.md?raw";
@@ -59,7 +60,11 @@ export function DocumentationView() {
           <Note title="Read the evidence boundaries"><p>Some paths are verified by tests, others still need local or live-service checks. This guide distinguishes intended requirements from current limitations; it does not certify a production deployment.</p></Note>
         </Section>
 
-        <Section id="setup" number="02" title="Get the source & set up" intro="Use your own Supabase project and keep private credentials out of the browser.">
+        <Section id="about" number="02" title="About the Project" intro="A reflection on the research, design, results and lessons behind NextStep.">
+          <ProjectReflection />
+        </Section>
+
+        <Section id="setup" number="03" title="Get the source & set up" intro="Use your own Supabase project and keep private credentials out of the browser.">
           <p><a className="doc-source-link" href={githubRepositoryUrl} target="_blank" rel="noopener noreferrer"><Github size={17} />hanaleebey / nextstep-launchpad<ExternalLink size={14} /></a></p>
           <h3>1. Clone and install</h3><p>Install Git and Node <strong>22.23.5</strong> (pinned in <code>.nvmrc</code>). Supabase provides the database and sign-in; Docker is only required when running Supabase locally. The hosted path below uses your own new or disposable Supabase project.</p>
           <CodeBlock>{`git clone https://github.com/hanaleebey/nextstep-launchpad.git\ncd nextstep-launchpad\nnvm use\nnpm install\ncp .env.example .env`}</CodeBlock>
@@ -75,7 +80,7 @@ export function DocumentationView() {
           <p>Complete environment, function deployment and independent-clone safety instructions: <SourceLink path="README.md">README</SourceLink> · <SourceLink path=".env.example">Environment template</SourceLink></p>
         </Section>
 
-        <Section id="requirements" number="03" title="Design & functional requirements" intro="The product intent, screen structure and constraints programmers should preserve.">
+        <Section id="requirements" number="04" title="Design & functional requirements" intro="The product intent, screen structure and constraints programmers should preserve.">
           <h3>Core design decisions</h3><ul><li><strong>Decision offloading:</strong> the agent chooses the order; Execute stays focused on a single action.</li><li><strong>Timeboxing by construction:</strong> each step has a budget. Stop at the timebox, done or not, and record the appropriate outcome.</li><li><strong>Open-ended capacity:</strong> work happens in short bursts throughout the week, not fixed study windows.</li><li><strong>Explainability:</strong> confidence, why-this-now, buffer labels and activity messages make the agent's choices inspectable.</li></ul>
           <ReferenceTable caption="Requirements traceability" headers={["ID", "Requirement", "Expected behaviour", "Implementation"]} rows={requirements} />
           <h3>Screen layouts</h3><p>The account shell uses five tabs, a connection status and account controls. Content is centred at approximately 1240px and stacks below 1000px. The public documentation page is outside that shell.</p>
@@ -84,7 +89,7 @@ export function DocumentationView() {
           <h3>Design system and accessibility</h3><p>System font stack; 16px standard panel radius; low-distraction surfaces. Semantic tokens in <SourceLink path="src/styles.css">styles.css</SourceLink> define the required background, ink, muted text, borders, indigo primary and green/amber/red statuses. Status is never colour-only. Keep keyboard navigation, visible focus and reduced-motion support; do not add decorative Execute animation.</p>
         </Section>
 
-        <Section id="system" number="04" title="System architecture" intro="How screens, planning logic, storage and external services fit together.">
+        <Section id="system" number="05" title="System architecture" intro="How screens, planning logic, storage and external services fit together.">
           <p><strong>Checked-in stack:</strong> React 19 + TypeScript, TanStack Start/Router, Vite 7, Tailwind CSS v4 and shadcn/ui; Supabase Auth/Postgres with RLS and three existing developer-managed Deno Edge Functions. This guide describes the current implementation, not a runtime migration.</p>
           <ArchitectureDiagram />
           <h3>System design reference: implementation plan</h3>
@@ -96,7 +101,7 @@ export function DocumentationView() {
           <h3>Provider object interface</h3><CodeBlock label="LmsProvider · current interface methods">{`validateConnection(siteUrl, token) → Promise<SiteInfo>\ngetCourses() → Promise<Course[]>\ngetAssignments(courseId) → Promise<Assignment[]>\ngetCourseContents(courseId) → Promise<CourseModule[]>`}</CodeBlock><p>MockProvider supplies local coursework; MoodleProvider reads saved real records and coordinates sync. Canvas is future scope, not an implemented live provider. See <SourceLink path="src/lib/lms/types.ts">provider types</SourceLink>.</p>
         </Section>
 
-        <Section id="data" number="05" title="Data dictionary & object model" intro="Ten application tables with owner-scoped access and typed domain records.">
+        <Section id="data" number="06" title="Data dictionary & object model" intro="Ten application tables with owner-scoped access and typed domain records.">
           <ObjectModelDiagram />
           <p>The dictionary below covers functional fields and relationships. Common <code>id</code> values are UUIDs; date/time strings represent database date/timestamp values. Most mutable domain records also include <code>created_at</code> and <code>updated_at</code>. For exact SQL types, nullability, defaults and constraints, consult ordered migrations and the generated schema rather than inferring them from this summary.</p>
           <ReferenceTable caption="Application data dictionary" headers={["Table", "Identity / relationships", "Key fields and values", "Meaning / rules"]} rows={dictionary} />
@@ -104,7 +109,7 @@ export function DocumentationView() {
           <p><SourceLink path="src/types/nextstep.ts">Domain types</SourceLink> · <SourceLink path="src/integrations/supabase/types.ts">Generated schema</SourceLink> · <SourceLink path="supabase/migrations" directory>Migrations</SourceLink> · <SourceLink path="supabase/seed.sql">Seed SQL</SourceLink></p>
         </Section>
 
-        <Section id="modules" number="06" title="Program documentation" intro="Inputs, outputs and processing responsibilities for the main module families.">
+        <Section id="modules" number="07" title="Program documentation" intro="Inputs, outputs and processing responsibilities for the main module families.">
           <p>Pure calculations live alongside explicit persistence entry points. This keeps agent decisions testable without real Moodle or model requests and makes the orchestration explainable.</p>
           <ReferenceTable caption="Module input / output / processing reference" headers={["Module", "Source", "Inputs", "Outputs", "Processing"]} rows={modules} />
           <h3>Deterministic effort rules</h3><ReferenceTable caption="Estimation formulas" headers={["Input type", "Processing", "Fallback / confidence"]} rows={[
@@ -119,7 +124,7 @@ export function DocumentationView() {
           <Note title="Important fallback distinction"><p>Deterministic <em>estimates</em> survive model outages. However, the ordinary tailored AI-only rebuild path intentionally rejects generic fallback steps, so some work can remain unplanned without a configured model. Simple videos and empty announcements have local plans.</p></Note>
         </Section>
 
-        <Section id="testing" number="07" title="Testing & evidence" intro="What is checked, how to run it, what changed and where results live.">
+        <Section id="testing" number="08" title="Testing & evidence" intro="What is checked, how to run it, what changed and where results live.">
           <div className="doc-evidence-summary"><div><strong>193</strong><span>tests passed · 30 November 2026</span></div><div><strong>6 / 6</strong><span>historical security cases blocked</span></div><div><strong>Pending</strong><span>recorded Docker acceptance pass</span></div></div>
           <p>The full regression run on 30 November 2026 passed 193 tests across 26 files, including the public-documentation access check. Counts may change as the project evolves; the terminal output from your checkout is the current result. Security results are historical authorised evidence, not a fresh assessment of your installation.</p>
           <ReferenceTable caption="Included test coverage" headers={["Test family", "Files / locations", "What is exercised"]} rows={testGroups} />
@@ -133,7 +138,7 @@ export function DocumentationView() {
           <h3>Other documented regression repairs</h3><ul><li>Execute transitions now persist real assignment progress and refresh Map; red-row progress contrast and assignment step inspection were improved.</li><li>Duplicate saved work was deduplicated, short video estimates were corrected and manual estimate overrides were preserved during sync.</li><li>Allocation persistence and zero-budget explanations were improved; missing/source-less items are treated as open-ended where applicable.</li><li>Missing schema fields/indexes were appended in a migration; browser project hardcoding was replaced with documented public environment variables.</li><li>Email confirmation now uses the exact current app origin or an explicit public app URL; local confirmation still requires a reachable running server.</li></ul>
         </Section>
 
-        <Section id="acceptance" number="08" title="Acceptance & changeover" intro="Proving the assembled system satisfies the user, then replacing the current way of working with it.">
+        <Section id="acceptance" number="09" title="Acceptance & changeover" intro="Proving the assembled system satisfies the user, then replacing the current way of working with it.">
           <p>Regression and security checks prove the parts behave as coded. <strong>Integration and acceptance testing</strong> asks the wider question: does the assembled system perform correctly in the production environment, meet the user requirements, and leave the end customer satisfied with all aspects of its functionality? A written test script with expected results is prepared first, and the test is carried out in a quality-assurance region rather than against someone's real work.</p>
           <h3>Acceptance test script</h3>
           <p>Each row below is one acceptance check: what the reviewer does and the result they should see. The quality-assurance region for this project is a disposable environment — its own Supabase project or the local stack, with test accounts and fixture or demo coursework — never a live student's real data.</p>
@@ -151,7 +156,7 @@ export function DocumentationView() {
           <Note title="Conversion limits"><p>Only coursework Moodle can expose is converted automatically. Anything tracked outside Moodle — a verbal extension, a reading from a printed syllabus, a lab booking — must be entered or confirmed by hand. The SQL seed is a repeatable fixture for local checks, not a conversion path for a real student's work.</p></Note>
         </Section>
 
-        <Section id="operations" number="09" title="Operations documentation" intro="Start, configure, maintain and diagnose an installation safely.">
+        <Section id="operations" number="10" title="Operations documentation" intro="Start, configure, maintain and diagnose an installation safely.">
           <ReferenceTable caption="Operational command reference" headers={["Task", "Command / location", "Safety and expected result"]} rows={[
             ["Start local front end", "npm run dev", "Open the printed address; restart after environment changes."],
             ["Production build / inspect", "npm run build; npm run preview", "Build then inspect locally. A build is not a full type/security assessment."],
@@ -167,7 +172,7 @@ export function DocumentationView() {
           <p>Full steps and limitations: <SourceLink path="README.md">README</SourceLink> · <SourceLink path="docs/reproducibility-audit.md">Reproducibility audit</SourceLink>.</p>
         </Section>
 
-        <Section id="help" number="10" title="User guide & online help" intro="A short training path, the three execution outcomes, then answers to common problems.">
+        <Section id="help" number="11" title="User guide & online help" intro="A short training path, the three execution outcomes, then answers to common problems.">
           <h3>Your first session</h3><ol className="doc-user-steps"><li><strong>Sign up and confirm your email.</strong> Open the app address; complete confirmation if required, then sign in.</li><li><strong>Set your weekly capacity.</strong> In Settings, choose weekly available hours and your timezone. These describe total capacity, not fixed study hours.</li><li><strong>Connect or try demo coursework.</strong> Connect needs a public HTTPS Moodle site and a service-bound student token authorised by the administrator. Demo data can be enabled without live LMS/model keys.</li><li><strong>Review detected work.</strong> Look at signals, confidence and estimates. Correct an estimate if needed; it is saved as manual.</li><li><strong>Confirm the plan.</strong> Build my plan prepares the available steps and takes you to Map. Missing AI may leave ordinary tailored work unplanned.</li><li><strong>Take the next action.</strong> Execute shows one action, its good-enough checklist and timer. Choose Done, Blocked or Stopped at timebox to record what happened — the three mean different things and are explained in the next section.</li><li><strong>Let the system help you recover.</strong> If a buffer is exhausted or a step is blocked, review Running behind and the proposed impact. Check activity to see what the system did.</li></ol>
           <h3>Done, Blocked or Stopped at timebox</h3>
           <p>Every step ends with one of three buttons. They are not three grades for the same thing — each records a different fact about what happened, and the system reacts differently to each one.</p>
@@ -179,7 +184,7 @@ export function DocumentationView() {
           <p>For keyboard use, Tab moves between controls and Enter/Space activates the focused control. Connection and risk labels include text/icons. You can read or share this entire documentation page without signing in; account screens still require sign-in.</p>
         </Section>
 
-        <Section id="library" number="11" title="Document library" intro="Existing sources, evidence and a place for the project's next documents.">
+        <Section id="library" number="12" title="Document library" intro="Existing sources, evidence and a place for the project's next documents.">
           <p>This guide brings program, system, operations and user documentation together. The original reference files remain available below; these read-only copies are bundled directly from the checked-in Markdown sources.</p>
           <div className="doc-library-list">{[
             { title: "Project README", type: "Setup & operations", path: "README.md", description: "Hosted/local setup, environment reference, deployment, demo limits and troubleshooting.", content: readme },

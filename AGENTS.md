@@ -16,6 +16,7 @@
 - The shell uses the shared LMS-connection query to choose Connect on first run unless a tab was explicitly selected; the connection pill opens that same view so onboarding has one entry point.
 - Project Documentation lives at the public `/documentation` route and renders its view without the account shell, so shared links need no session or private data queries.
 - Keep the public guide's reference data and diagrams separate from its page view; embed existing Markdown sources as read-only references so they do not become stale copies, and never query account data for documentation.
+- Convert author reflections into static typed text blocks rendered by a dedicated documentation component; preserve historical claims with context rather than treating them as current verification.
 - Preserve supplied standalone HTML design references under public/documents and link from the public guide rather than injecting their scripts into React; this keeps their interactive views separate from account screens.
 
 ## Data layer
