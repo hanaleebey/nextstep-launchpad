@@ -7,6 +7,7 @@ export const documentationSections = [
   { id: "data", title: "Data dictionary & model", group: "Technical reference" },
   { id: "modules", title: "Program modules", group: "Technical reference" },
   { id: "testing", title: "Testing & evidence", group: "Quality & operations" },
+  { id: "acceptance", title: "Acceptance & changeover", group: "Quality & operations" },
   { id: "operations", title: "Operating the app", group: "Quality & operations" },
   { id: "help", title: "User guide & help", group: "Using NextStep" },
   { id: "library", title: "Document library", group: "Using NextStep" },
@@ -98,4 +99,46 @@ export const troubleshooting = [
   ["No steps planned / AI unavailable", "Deterministic minutes survive, but ordinary tailored AI-only rebuild needs a configured, reachable model. Existing finished steps are preserved; generic templates are not silently substituted."],
   ["Unknown video duration", "Check public video availability, YouTube key/quota and exposed video ID. A usable stated length is honoured; otherwise the fallback is 20 minutes at low confidence."],
   ["Fresh demo calibration is empty", "Expected: MockProvider does not create persisted calibration samples. The SQL seed is a separate database fixture, not an automatic demo account."],
+];
+
+// Acceptance script: one row per check, with the result a reviewer should see.
+export const acceptanceTests = [
+  ["A-01", "Account and confirmation link", "Sign up, open the confirmation email, then reload the app.", "The link returns to the running app's own address (not an unreachable host), the session survives the reload and a default settings row exists."],
+  ["A-02", "Capacity and timezone", "Set weekly available hours and timezone in Settings, then reload.", "Both values persist and the weekly allocation panel recomputes from the new hours."],
+  ["A-03", "Demo coursework", "Enable demo data and open Map.", "Mock coursework appears with estimates, buffers and a timeline; no Moodle, model or YouTube credential is required."],
+  ["A-04", "Live connection validation", "Submit an authorised HTTPS Moodle site with a service-bound student token, then repeat with an HTTP or local address.", "The valid pair returns site and user identity; unsafe or unreachable destinations are rejected before any external request."],
+  ["A-05", "Auto-detect coursework", "Run sync twice in one session.", "Courses, sections, assignments, quizzes and calendar deadlines appear once as detected items with signal and confidence; the second run adds no duplicates."],
+  ["A-06", "Estimate review and override", "Change one estimate, then run sync again.", "The edited value persists as a manual estimate and survives the later sync instead of being recalculated away."],
+  ["A-07", "Plan confirmation", "Build the plan from detected work.", "Ordered steps with timeboxes and good-enough criteria are created and Map opens; work that cannot be planned stays visibly unplanned rather than receiving a generic template."],
+  ["A-08", "One next action", "Open Execute.", "Exactly one step is shown with its checklist, countdown and a why-this-now explanation."],
+  ["A-09", "Outcome recording", "Record Done on one step, Blocked on another and Stopped at timebox on a third.", "Only Done raises saved progress; Blocked triggers a re-plan; Stopped keeps its timed minutes as pace evidence. Repeated presses do not double-record anything."],
+  ["A-10", "Risk and recovery", "Lower weekly hours or move a deadline closer until a buffer is exhausted.", "The assignment is labelled red with the text No room to be behind, one recommended re-plan is shown with its deadline impact, and activity records what the system did."],
+  ["A-11", "Calibration", "Complete at least three usable timed steps.", "The per-type multiplier moves toward the observed ratio within 0.6–1.8 and an activity message explains the change; untimed samples are excluded."],
+  ["A-12", "Owner isolation", "Sign in as a second authorised test account.", "The second account sees none of the first account's courses, assignments, steps or settings."],
+  ["A-13", "Outage behaviour", "Make Moodle unreachable, then open Map and Execute.", "Saved coursework and plans remain readable; no demo rows are substituted silently and failures are reported rather than hidden."],
+  ["A-14", "Accessibility", "Navigate Map and Execute using only the keyboard.", "Every control is reachable with a visible focus ring, status carries a label and icon rather than colour alone, and reduced-motion settings are respected."],
+  ["A-15", "Public documentation", "Open /documentation while signed out.", "The full guide loads with navigation, diagrams and downloads, without any account data query."],
+];
+
+// Changeover methods for replacing the current way of tracking work.
+export const cutoverMethods = [
+  ["Parallel", "Keep the existing planner, syllabus or spreadsheet and run NextStep beside it for a period, comparing both each day.", "Lowest risk, highest effort: the student records work twice while trusting the new output.", "Best for the first week of use, when estimates and buffers are still unproven for this student."],
+  ["Direct", "Retire the existing system at one moment; NextStep becomes the only source of what to do next.", "Fastest and cheapest, highest risk: a bad estimate or a missed assignment has no fallback.", "Only after parallel or pilot use has shown the plan is dependable, and never the night before a deadline."],
+  ["Phased", "Change over in stages — by capability (ingestion, then estimates, then execution, then recovery) or by course.", "Moderate risk, longer calendar; each stage is checked before the next begins.", "Good when the semester is already running and one course at a time can be moved across."],
+  ["Pilot", "Try the system on a small, bounded slice first — one course, one week, or one student — then extend it to the rest.", "Low risk and low cost; the result may not generalise to the full semester load.", "Natural fit here, because the primary user is also the developer and sole tester."],
+];
+
+// Extract → convert → load → verify for moving coursework into NextStep.
+export const conversionStages = [
+  ["Extract", "Read the existing sources without changing them: Moodle site information, enrolled courses, section/module contents, assignment and quiz metadata, calendar deadlines and completion status; public video durations in batches of up to 50.", "moodle-sync function using the stored encrypted connection", "Compare the extracted set against the student's own course list before loading anything."],
+  ["Convert", "Turn raw records into domain rows: map to courses/assignments, derive minutes from measurable signals, infer suitable deadlines for undated work, and apply manual estimate overrides.", "process-sync plus the estimation, due-date inference and allocation modules", "Check the detected-item review: signals, confidence and estimates are shown for a person to confirm or correct."],
+  ["Load", "Write the converted rows so the owner can read them, with duplicate protection on repeat runs.", "Repository writes to courses, assignments, steps, detected items and weekly allocations under owner-scoped RLS", "Run the load twice and confirm row counts do not grow; confirm unique owner/LMS IDs prevented duplicates."],
+  ["Verify", "Prove the loaded data matches the source and the plan is usable.", "Saved-plan reads in Map/Execute; local seed fixture counts of 4 courses, 11 assignments and 31 steps", "Spot-check several estimates and deadlines against the original Moodle item, and confirm every manual edit survived."],
+];
+
+// The three Execute outcomes, as recorded by the current implementation.
+export const executeOutcomes = [
+  ["Done", "The step meets its good-enough criteria, or you judge the result sufficient and are closing it on purpose.", "The step is saved as done. Its timed minutes are kept as a pace sample. Saved assignment progress rises, because only Done steps are counted; the last Done step completes the assignment at 100%.", "Execute moves to the next open step. Nothing is re-planned."],
+  ["Blocked", "Something outside the step stops you: missing access, unclear instructions, a file you do not have, or a question for the instructor.", "The step is saved as blocked. Its elapsed time is not treated as pace evidence, because the minutes were spent stuck rather than working. Saved progress does not rise.", "A re-plan runs immediately: buffers recompute, the blocked step moves to the back of its queue and returns to to-do, and Running behind plus the activity feed explain the change."],
+  ["Stopped at timebox", "The timebox ended, or you chose to stop with it, before the step was finished — you are closing the burst honestly rather than calling the work complete.", "The step is saved as stopped. The timed minutes are kept as a pace sample, because that time was real work. Saved progress does not rise.", "No re-plan is triggered. The step keeps its stopped status, so Execute moves to the next open step; bring it back by reopening the assignment or accepting a re-plan."],
 ];

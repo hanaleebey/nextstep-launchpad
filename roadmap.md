@@ -2,6 +2,8 @@
 - [x] Populate the public guide with navigation, six diagrams, requirements, module contracts, setup, testing, operations, user help and source references.
 - [x] Verify public navigation, copy/download/PDF actions and desktop/mobile readability without account-data requests; 193 regression tests pass across 26 files.
 - [x] Add Audrie's supplied GitHub link and exact clone command: https://github.com/hanaleebey/nextstep-launchpad.git.
+- [x] Add section 08 "Acceptance & changeover": acceptance test script with expected results, the four cut-over methods with a recommended plan, and extract/convert/load/verify data conversion.
+- [x] Explain Done / Blocked / Stopped at timebox in the user guide with what each records and triggers; 193 tests pass and live rendering verified signed-out.
 
 # Reproducible clean-clone packaging
 - [x] Add Docker-backed committed-snapshot runner and GitHub Actions workflow for local services, migrations, seed, Auth, RLS and persisted completion; 17 focused tests pass and missing-Docker failure verified.
