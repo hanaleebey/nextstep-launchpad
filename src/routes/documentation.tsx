@@ -5,9 +5,9 @@ export const Route = createFileRoute("/documentation")({
   head: () => ({
     meta: [
       { title: "Project Documentation — NextStep" },
-      { name: "description", content: "Project documentation for NextStep." },
+      { name: "description", content: "Explore NextStep's architecture, program modules, data model, setup, testing evidence, operations and user guide." },
       { property: "og:title", content: "Project Documentation — NextStep" },
-      { property: "og:description", content: "Project documentation for NextStep." },
+      { property: "og:description", content: "Explore NextStep's architecture, program modules, data model, setup, testing evidence, operations and user guide." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex,nofollow" },
@@ -17,9 +17,5 @@ export const Route = createFileRoute("/documentation")({
 });
 
 function DocumentationPage() {
-  return (
-    <main className="shell-container pt-8">
-      <DocumentationView />
-    </main>
-  );
+  return <DocumentationView />;
 }
