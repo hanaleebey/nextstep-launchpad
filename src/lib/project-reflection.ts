@@ -634,20 +634,6 @@ export const reflectionBlocks: ReflectionBlock[] = [
     "items": [
       [
         {
-          "text": "148 AI prompts logged with purpose, outcome and artefact, covering the build from the first application shell to the last security fix.",
-          "bold": false,
-          "italic": false
-        }
-      ],
-      [
-        {
-          "text": "129 hours of recorded effort, 92 of them after the tooling stabilised.",
-          "bold": false,
-          "italic": false
-        }
-      ],
-      [
-        {
           "text": "Three Edge Functions deployed to a Supabase project owned by the author, with row-level security on all nine tables.",
           "bold": false,
           "italic": false
